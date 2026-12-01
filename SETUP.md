@@ -34,3 +34,11 @@ Click **Update jobs** → **Run workflow**. After a minute or two:
 
 From then on it runs by itself at 7 AM and 5 PM (Toronto time) and only emails you about roles it hasn't sent before.
 If a run fails, GitHub emails you and the site's footer shows which job board had trouble.
+
+## Optional: more listings from Adzuna (5 minutes)
+Adzuna is a free job-search service that collects roles from many boards (including some that
+forbid automated reading themselves, like Indeed).
+1. Sign up at https://developer.adzuna.com/signup and open your dashboard to see your **Application ID** and **Application Key**.
+2. In GitHub: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Add
+   `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`.
+The next run picks them up automatically. Without them, the site footer shows Adzuna as "off".

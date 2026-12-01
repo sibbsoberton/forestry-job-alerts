@@ -60,3 +60,45 @@ def test_scoring_order():
     assert off < CFG["show_threshold"]
     assert s("GIS and Remote Sensing Technician (Drone)", "Hamilton") >= CFG["alert_threshold"]
     assert s("Urban Forest Stewardship Coordinator") >= CFG["alert_threshold"]
+
+
+def test_toronto_sitemap():
+    jobs = sources.parse_sf_sitemap((FX / "toronto_sitemap.xml").read_text(), "City of Toronto",
+                                    "City of Toronto", default_location="Toronto")
+    titles = [j["title"] for j in jobs]
+    assert len(jobs) == 2 and any("Forestry Data Collector" in t for t in titles)
+    assert all("Toronto" in j["location"] for j in jobs)
+
+
+def test_icims():
+    page = {"name": "Region of Peel", "url": "https://careers-peelregion.icims.com/jobs/search?ss=1&in_iframe=1",
+            "links": sources.ICIMS, "employer": "Region of Peel", "location": "Peel Region"}
+    jobs = by_title(sources.parse_page((FX / "icims.html").read_text(), page))
+    assert set(jobs) == {"Student - Natural Heritage Technician", "Accountant"}
+    j = jobs["Student - Natural Heritage Technician"]
+    assert j["employer"] == "Region of Peel" and "Brampton" in j["summary"]
+
+
+def test_headings_and_jsonld():
+    page = {"name": "Conservation Halton", "url": "https://www.conservationhalton.ca/about-us/employment/",
+            "headings": True, "employer": "Conservation Halton", "location": "Burlington / Milton"}
+    jobs = by_title(sources.parse_page((FX / "headings.html").read_text(), page))
+    assert "Seasonal Forestry Technician" in jobs and "Benefits of working here" not in jobs
+    assert "Current Opportunities" not in jobs
+    lead = jobs["Restoration Crew Lead"]
+    assert lead["employer"] == "Green Org" and lead["location"] == "Hamilton, ON" and lead["closing"] == "2027-02-01"
+    # Two roles on the same page must get different ids
+    assert len({j["id"] for j in jobs.values()}) == len(jobs)
+
+
+def test_dayforce_feed():
+    data = {"Data": [{"JobTitle": "Seasonal Restoration Technician", "JobReqId": 101, "City": "Vaughan",
+                      "JobDescription": "<p>Planting crews</p>", "PostingExpiryDate": "2027-01-10T00:00:00"}]}
+    jobs = sources.parse_dayforce_feed(data, "TRCA", "TRCA", "https://jobs.dayforcehcm.com/en-US/trca/CANDIDATEPORTAL")
+    assert jobs[0]["title"] == "Seasonal Restoration Technician" and jobs[0]["location"] == "Vaughan"
+    assert jobs[0]["url"].endswith("/jobs/101") and jobs[0]["closing"] == "2027-01-10"
+
+
+def test_far_markers():
+    assert s("Farm team worker", "", "Centre Burlington, Nova Scotia") < CFG["show_threshold"]
+    assert s("Land Stewardship Assistant", "Dundas / Niagara Escarpment") >= CFG["alert_threshold"]

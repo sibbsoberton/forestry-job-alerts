@@ -7,6 +7,7 @@ Only boards whose pages are public and readable without logging in are used, and
 request waits a couple of seconds so we stay polite.
 """
 import hashlib
+import os
 import re
 import time
 from urllib.parse import urljoin, quote_plus
@@ -32,9 +33,11 @@ def _clean(s):
     return re.sub(r"\s+", " ", s or "").strip()
 
 
-def _job(source, title, url, employer="", location="", posted="", closing="", summary=""):
+def _job(source, title, url, employer="", location="", posted="", closing="", summary="", same_page=False):
     url = url.split(";jsessionid")[0]
     key = re.sub(r"[?#].*$", "", url) if "jobbank" not in url else url.split("?")[0]
+    if same_page:  # several roles listed on one page share a URL, so tell them apart by title
+        key += "|" + _clean(title).lower()
     return {
         "id": hashlib.sha1(key.encode()).hexdigest()[:16],
         "title": _clean(title),
@@ -119,12 +122,19 @@ def parse_jobbank(html, base="https://www.jobbank.gc.ca"):
 
 
 def fetch_jobbank(cfg, session):
-    jobs = []
+    jobs, errors, tries = [], [], 0
     terms = cfg.get("jobbank_terms") or cfg["search_terms"][:5]
-    for loc in cfg.get("jobbank_locations", ["Toronto, ON"]):
+    for loc in cfg.get("jobbank_locations", ["Toronto"]):
         for q in terms:
-            html = _get(JB_SEARCH.format(q=quote_plus(q), loc=quote_plus(loc)), session)
-            jobs += parse_jobbank(html)
+            tries += 1
+            try:
+                time.sleep(4)  # Job Bank asks for 5 seconds between requests
+                html = _get(JB_SEARCH.format(q=quote_plus(q), loc=quote_plus(loc)), session)
+                jobs += parse_jobbank(html)
+            except Exception as e:
+                errors.append(f"{q}/{loc}: {type(e).__name__}")
+    if errors and len(errors) == tries:
+        raise RuntimeError("all searches failed, e.g. " + errors[0])
     return jobs
 
 
@@ -150,8 +160,12 @@ def parse_goodwork(html, base="https://www.goodwork.ca"):
                 break
             tail += sib.get_text(" ") if hasattr(sib, "get_text") else str(sib)
         parts = [p.strip() for p in tail.split(",") if p.strip()]
-        employer = parts[1] if len(parts) > 1 else ""
-        location = ", ".join(parts[2:]) if len(parts) > 2 else ""
+        # Usually ", full-time, Employer, City, Province", but the job type is sometimes missing
+        if parts and re.match(r"(full|part)[- ]time|contract|seasonal|temporary|casual|intern|volunteer|"
+                              r"permanent|term|summer|freelance", parts[0], re.I):
+            parts = parts[1:]
+        employer = parts[0] if parts else ""
+        location = ", ".join(parts[1:])
         jobs.append(_job("GoodWork", title, href, employer=employer, location=location, summary=tail))
     return jobs
 
@@ -163,53 +177,333 @@ def fetch_goodwork(cfg, session):
     return jobs
 
 
-# ---------------------------------------------------------------- ECOWorks (ECO Canada)
-EW_PAGES = [
-    "https://ecoworks.eco.ca/jobs/in-toronto-ontario-canada",
-    "https://ecoworks.eco.ca/jobs/in-hamilton-ontario-canada",
-    "https://ecoworks.eco.ca/jobs/indigenous-opportunities/in-toronto-ontario-canada",
+# ---------------------------------------------------------------- Generic pages
+# Many small employers just list openings on a web page. These helpers pull roles out of
+# any page in three ways: structured JobPosting data, links that look like job postings,
+# and (for simple pages) headings.
+import json  # noqa: E402
+
+JOB_WORDS = re.compile(
+    r"(technician|assistant|coordinator|crew|steward|forest|ecolog|arborist|intern|student|"
+    r"seasonal|summer|specialist|planner|analyst|officer|worker|leader|labourer|gardener|"
+    r"naturalist|biolog|botan|field|conservation|restoration|environment|tree|nursery|park)", re.I)
+SKIP_TEXT = re.compile(r"^(apply|apply now|read more|learn more|view|details|more|share|next|previous|"
+                       r"sign in|log in|search|home|careers?|jobs?|employment)$", re.I)
+
+
+def parse_jsonld(html, source, employer="", location=""):
+    soup = BeautifulSoup(html, "html.parser")
+    jobs = []
+    for tag in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(tag.string or "")
+        except Exception:
+            continue
+        items = data if isinstance(data, list) else data.get("@graph", [data]) if isinstance(data, dict) else []
+        for it in items:
+            if not isinstance(it, dict) or it.get("@type") != "JobPosting":
+                continue
+            org = it.get("hiringOrganization") or {}
+            loc = it.get("jobLocation") or {}
+            if isinstance(loc, list):
+                loc = loc[0] if loc else {}
+            addr = (loc.get("address") or {}) if isinstance(loc, dict) else {}
+            where = ", ".join(x for x in [addr.get("addressLocality", ""), addr.get("addressRegion", "")] if x)
+            desc = BeautifulSoup(it.get("description") or "", "html.parser").get_text(" ")
+            jobs.append(_job(source, it.get("title", ""), it.get("url") or "",
+                             employer=(org.get("name") if isinstance(org, dict) else "") or employer,
+                             location=where or location, posted=it.get("datePosted", ""),
+                             closing=it.get("validThrough", "")[:10], summary=desc))
+    return [j for j in jobs if j["title"] and j["url"]]
+
+
+def _link_title(a):
+    for attr in ("aria-label", "title"):
+        if a.get(attr) and not SKIP_TEXT.match(a[attr].strip()):
+            return a[attr]
+    text = _clean(a.get_text(" "))
+    if text and not SKIP_TEXT.match(text):
+        h = a.find(["h2", "h3", "h4", "strong"])
+        return h.get_text(" ") if h else text
+    # A bare "Apply" link: use the nearest heading before it
+    h = a.find_previous(["h2", "h3", "h4"])
+    return h.get_text(" ") if h else ""
+
+
+def parse_links(html, base, source, pattern, employer="", location="", context_tags=("li", "tr", "article", "div")):
+    soup = BeautifulSoup(html, "html.parser")
+    rx = re.compile(pattern)
+    jobs, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        href = urljoin(base, a["href"]).split("#")[0]
+        if not rx.search(href) or href in seen:
+            continue
+        title = _clean(_link_title(a))
+        if not title or len(title) > 160:
+            continue
+        seen.add(href)
+        # The surrounding row/card: climb until it holds more than just the link text
+        box, link_len = a, len(_clean(a.get_text(" ")))
+        for _ in range(4):
+            box = box.find_parent(list(context_tags))
+            if box is None or len(_clean(box.get_text(" "))) > link_len + 15:
+                break
+        context = _clean(box.get_text(" "))[:600] if box else title
+        emp, loc = employer, location
+        if box:  # job boards often link the company and the town next to the title
+            c = box.find("a", href=re.compile(r"/compan(y|ies)/"))
+            w = box.find("a", href=re.compile(r"/jobs/in-[a-z-]+"))
+            emp = _clean(c.get_text(" ")) if c else emp
+            loc = _clean(w.get_text(" ")) if w else loc
+        jobs.append(_job(source, title, href, employer=emp, location=loc, summary=context))
+    return jobs
+
+
+def parse_headings(html, base, source, employer="", location=""):
+    """For one-page job lists: each job-like heading becomes a role on that page."""
+    soup = BeautifulSoup(html, "html.parser")
+    jobs = []
+    for h in soup.find_all(["h2", "h3", "h4"]):
+        title = _clean(h.get_text(" "))
+        if not (4 < len(title) < 120) or not JOB_WORDS.search(title):
+            continue
+        body = []
+        for sib in h.find_next_siblings():
+            if sib.name in ("h2", "h3", "h4"):
+                break
+            body.append(sib.get_text(" "))
+        link = h.find("a", href=True)
+        url = urljoin(base, link["href"]) if link else base
+        jobs.append(_job(source, title, url, employer=employer, location=location,
+                         summary=" ".join(body), same_page=not link))
+    return jobs
+
+
+def parse_page(html, page):
+    base, src = page["url"], page["name"]
+    emp, loc = page.get("employer", ""), page.get("location", "")
+    jobs = parse_jsonld(html, src, emp, loc)
+    if page.get("links"):
+        jobs += parse_links(html, base, src, page["links"], emp, loc)
+    if page.get("headings"):
+        jobs += parse_headings(html, base, src, emp, loc)
+    uniq = {}
+    for j in jobs:
+        uniq.setdefault(j["id"], j)
+    return list(uniq.values())
+
+
+# Public pages read with the generic helpers above. "links" is a pattern that job-posting
+# links match; "headings" means roles are listed as headings on the page itself.
+ICIMS = r"/jobs/\d+/[^/]+/job"
+PAGES = [
+    # Cities and regions (iCIMS job boards; the in_iframe view is plain HTML)
+    {"name": "Region of Peel", "url": "https://careers-peelregion.icims.com/jobs/search?ss=1&in_iframe=1",
+     "links": ICIMS, "employer": "Region of Peel", "location": "Peel Region (Brampton/Mississauga)"},
+    {"name": "City of Brampton", "url": "https://careersff-brampton.icims.com/jobs/search?ss=1&in_iframe=1",
+     "links": ICIMS, "employer": "City of Brampton", "location": "Brampton"},
+    {"name": "City of Richmond Hill", "url": "https://jobs-richmondhill.icims.com/jobs/search?ss=1&in_iframe=1",
+     "links": ICIMS, "employer": "City of Richmond Hill", "location": "Richmond Hill"},
+    # Conservation authorities with their own pages
+    {"name": "Conservation Halton", "url": "https://www.conservationhalton.ca/about-us/employment/",
+     "headings": True, "links": r"cognitoforms\.com|conservationhalton\.ca/.*(job|posting|career)",
+     "employer": "Conservation Halton", "location": "Burlington / Milton"},
+    # Non-profits
+    {"name": "LEAF", "url": "https://www.yourleaf.org/employment-opportunities", "headings": True,
+     "links": r"yourleaf\.org/(?!employment-opportunities)[a-z0-9-]*(leader|assistant|coordinator|steward|"
+              r"manager|intern|planting|forest|technician|crew)[a-z0-9-]*/?$",
+     "employer": "LEAF", "location": "Toronto"},
+    {"name": "Green Venture", "url": "https://www.greenventure.ca/careers", "headings": True,
+     "employer": "Green Venture", "location": "Hamilton"},
+    {"name": "Canadian Institute of Forestry", "url": "https://www.cif-ifc.org/job-board/", "headings": True,
+     "links": r"cif-ifc\.org/job[s-]?/|cif-ifc\.org/job-board/.+"},
+    {"name": "Mississaugas of the Credit FN job board", "url": "https://www.mncfn.ca/job-board", "headings": True,
+     "location": "Hamilton area"},
+    # Consulting
+    {"name": "Dillon Consulting", "url": "https://external-dillon.icims.com/jobs/search?ss=1&in_iframe=1",
+     "links": ICIMS, "employer": "Dillon Consulting"},
+    # Specialised boards
+    {"name": "CharityVillage", "url": "https://charityvillage.com/search/?search=forestry&location=Ontario",
+     "links": r"charityvillage\.com/jobs/[a-z0-9-]+", "pause": 10},
+    {"name": "CharityVillage", "url": "https://charityvillage.com/search/?search=conservation&location=Ontario",
+     "links": r"charityvillage\.com/jobs/[a-z0-9-]+", "pause": 10},
+    {"name": "CharityVillage", "url": "https://charityvillage.com/search/?search=ecology&location=Ontario",
+     "links": r"charityvillage\.com/jobs/[a-z0-9-]+", "pause": 10},
 ]
+EW_CITIES = ["toronto", "hamilton", "mississauga", "brampton", "vaughan", "markham", "burlington",
+             "oakville", "richmond-hill", "north-york", "pickering"]
+for city in EW_CITIES:
+    PAGES.append({"name": "ECOWorks", "url": f"https://ecoworks.eco.ca/jobs/in-{city}-ontario-canada",
+                  "links": r"ecoworks\.eco\.ca/jobs/\d{4,}-", "location": city.replace("-", " ").title()})
+PAGES.append({"name": "ECOWorks", "url": "https://ecoworks.eco.ca/jobs/indigenous-opportunities/in-ontario-canada",
+              "links": r"ecoworks\.eco\.ca/jobs/\d{4,}-"})
 
 
 def parse_ecoworks(html, base="https://ecoworks.eco.ca"):
-    soup = BeautifulSoup(html, "html.parser")
+    """Kept for the tests: ECOWorks via the generic link reader."""
+    return parse_page(html, {"name": "ECOWorks", "url": base, "links": r"ecoworks\.eco\.ca/jobs/\d{4,}-"})
+
+
+# ---------------------------------------------------------------- Sitemaps (SAP SuccessFactors sites)
+def parse_sf_sitemap(xml, source, employer, keep=None, default_location=""):
+    """SuccessFactors job URLs look like /job/Forestry-Data-Collector-Toronto-ON/123456/."""
     jobs = []
-    for h in soup.find_all(["h2", "h3"]):
-        a = h.find("a", href=re.compile(r"/jobs/\d+"))
-        if not a:
+    for loc in re.findall(r"<loc>\s*([^<]+?)\s*</loc>", xml):
+        m = re.search(r"/job/([^/]+)/(\d+)/?$", loc)
+        if not m:
             continue
-        employer = location = ""
-        meta = ""
-        # Walk forward until the next job heading to collect company/location links
-        for el in h.find_all_next():
-            if el.name in ("h2", "h3") and el.find("a", href=re.compile(r"/jobs/\d+")):
-                break
-            if el.name == "a":
-                href = el.get("href", "")
-                if "/companies/" in href and not employer:
-                    employer = el.get_text(" ")
-                elif re.search(r"/jobs/in-[a-z-]+", href) and not location:
-                    location = el.get_text(" ")
-        parent = h.parent
-        if parent is not None:
-            meta = parent.get_text(" ")
-        jobs.append(_job("ECOWorks", a.get_text(" "), urljoin(base, a["href"]),
-                         employer=employer, location=location, summary=meta))
+        slug = m.group(1)
+        if keep and not re.search(keep, slug):
+            continue
+        words = slug.replace("-", " ")
+        place = default_location
+        pm = re.search(r"([A-Z][A-Za-z.' ]+?)\s+ON(\s|$)", words)
+        if pm:
+            place = pm.group(1).split("  ")[-1]
+            words = words[:pm.start()].strip() or words
+        jobs.append(_job(source, words, loc, employer=employer, location=place + (", ON" if pm else ""),
+                         summary=slug.replace("-", " ")))
     return jobs
 
 
-def fetch_ecoworks(cfg, session):
+def fetch_toronto(cfg, session):
+    xml = _get("https://jobs.toronto.ca/sitemap.xml", session)
+    return parse_sf_sitemap(xml, "City of Toronto", "City of Toronto", default_location="Toronto")
+
+
+def fetch_davey(cfg, session):
+    xml = _get("https://jobs.davey.com/sitemap.xml", session)
+    return parse_sf_sitemap(xml, "Davey Tree", "Davey Tree", keep=r"-ON(-|$)")
+
+
+# ---------------------------------------------------------------- Applicant-tracking APIs
+def fetch_workable_btc(cfg, session):
+    time.sleep(PAUSE)
+    r = session.post("https://apply.workable.com/api/v3/accounts/bruce-trail-conservancy/jobs",
+                     json={"query": "", "location": [], "department": [], "worktype": [], "remote": []},
+                     headers={**HEADERS, "Accept": "application/json"}, timeout=30)
+    r.raise_for_status()
     jobs = []
-    for url in EW_PAGES:
-        jobs += parse_ecoworks(_get(url, session))
+    for it in r.json().get("results", []):
+        loc = it.get("location") or {}
+        where = ", ".join(x for x in [loc.get("city"), loc.get("region")] if x)
+        jobs.append(_job("Bruce Trail Conservancy", it.get("title", ""),
+                         f"https://apply.workable.com/bruce-trail-conservancy/j/{it.get('shortcode')}/",
+                         employer="Bruce Trail Conservancy", location=where or "Hamilton / Niagara Escarpment",
+                         posted=(it.get("published") or "")[:10], summary=it.get("department") or ""))
     return jobs
+
+
+def _workday(session, host, tenant, site, search, source, employer):
+    time.sleep(PAUSE)
+    r = session.post(f"https://{host}/wday/cxs/{tenant}/{site}/jobs",
+                     json={"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": search},
+                     headers={**HEADERS, "Accept": "application/json"}, timeout=30)
+    r.raise_for_status()
+    jobs = []
+    for it in r.json().get("jobPostings", []):
+        jobs.append(_job(source, it.get("title", ""), f"https://{host}/{site}{it.get('externalPath', '')}",
+                         employer=employer, location=it.get("locationsText", ""),
+                         posted=it.get("postedOn", "")))
+    return jobs
+
+
+def fetch_onterris(cfg, session):
+    jobs = []
+    for term in ("Ontario", "Toronto"):
+        jobs += _workday(session, "onterris.wd1.myworkdayjobs.com", "onterris", "ONT", term,
+                         "Onterris (Matrix Solutions)", "Onterris / Matrix Solutions")
+    return jobs
+
+
+def parse_dayforce_feed(data, source, employer, base):
+    """Dayforce's public job feed. The field names vary a little between versions."""
+    items = data.get("Data", data) if isinstance(data, dict) else data
+    if isinstance(items, dict):
+        items = items.get("JobPostings") or items.get("Jobs") or []
+    jobs = []
+    for it in items or []:
+        if not isinstance(it, dict):
+            continue
+        title = it.get("JobTitle") or it.get("Title") or it.get("PostingTitle") or ""
+        pid = it.get("JobReqId") or it.get("JobPostingId") or it.get("Id") or ""
+        url = it.get("JobPostingUrl") or it.get("Url") or (f"{base}/jobs/{pid}" if pid else base)
+        loc = it.get("City") or it.get("Location") or it.get("JobLocation") or ""
+        if isinstance(loc, dict):
+            loc = loc.get("City") or ""
+        desc = BeautifulSoup(it.get("JobDescription") or it.get("Description") or "", "html.parser").get_text(" ")
+        jobs.append(_job(source, title, url, employer=employer, location=str(loc),
+                         posted=str(it.get("PostingStartDate") or "")[:10],
+                         closing=str(it.get("PostingExpiryDate") or "")[:10], summary=desc))
+    return [j for j in jobs if j["title"]]
+
+
+def _dayforce(session, company, source, employer):
+    time.sleep(PAUSE)
+    r = session.get(f"https://www.dayforcehcm.com/api/{company}/V1/JobFeeds",
+                    params={"internalJobBoardCode": "CANDIDATEPORTAL", "includeActivePostingOnly": "true"},
+                    headers={**HEADERS, "Accept": "application/json"}, timeout=30)
+    r.raise_for_status()
+    return parse_dayforce_feed(r.json(), source, employer,
+                               f"https://jobs.dayforcehcm.com/en-US/{company}/CANDIDATEPORTAL")
+
+
+def fetch_trca(cfg, session):
+    return _dayforce(session, "trca", "TRCA", "Toronto and Region Conservation Authority")
+
+
+def fetch_evergreen(cfg, session):
+    return _dayforce(session, "evergreen", "Evergreen", "Evergreen")
+
+
+def fetch_adzuna(cfg, session):
+    """Optional: Adzuna's free job-search API (adds roles from many boards, including Indeed-style
+    listings). Only runs if ADZUNA_APP_ID and ADZUNA_APP_KEY are set as GitHub secrets."""
+    app_id, key = os.environ.get("ADZUNA_APP_ID"), os.environ.get("ADZUNA_APP_KEY")
+    if not app_id or not key:
+        return None
+    jobs = []
+    for where in ("Toronto", "Hamilton"):
+        for q in cfg["search_terms"][:6]:
+            time.sleep(1)
+            r = session.get("https://api.adzuna.com/v1/api/jobs/ca/search/1", timeout=30, params={
+                "app_id": app_id, "app_key": key, "what": q, "where": where, "distance": 50,
+                "max_days_old": 30, "results_per_page": 50, "content-type": "application/json"})
+            r.raise_for_status()
+            for it in r.json().get("results", []):
+                jobs.append(_job("Adzuna", it.get("title", ""), it.get("redirect_url", ""),
+                                 employer=(it.get("company") or {}).get("display_name", ""),
+                                 location=(it.get("location") or {}).get("display_name", ""),
+                                 posted=(it.get("created") or "")[:10],
+                                 summary=BeautifulSoup(it.get("description", ""), "html.parser").get_text(" ")))
+    return jobs
+
+
+def fetch_pages(cfg, session):
+    """Returns {source name: (jobs, error)} for every generic page."""
+    results = {}
+    for page in PAGES:
+        jobs, err = results.get(page["name"], ([], None))
+        try:
+            time.sleep(page.get("pause", 0))
+            jobs = jobs + parse_page(_get(page["url"], session), page)
+        except Exception as e:
+            err = err or f"{type(e).__name__}: {str(e)[:100]}"
+        results[page["name"]] = (jobs, err)
+    return results
 
 
 SOURCES = {
     "Conservation Ontario": fetch_conservation_ontario,
     "Job Bank": fetch_jobbank,
     "GoodWork": fetch_goodwork,
-    "ECOWorks": fetch_ecoworks,
+    "City of Toronto": fetch_toronto,
+    "TRCA": fetch_trca,
+    "Evergreen": fetch_evergreen,
+    "Bruce Trail Conservancy": fetch_workable_btc,
+    "Onterris (Matrix Solutions)": fetch_onterris,
+    "Davey Tree": fetch_davey,
+    "Adzuna": fetch_adzuna,
 }
 
 
@@ -220,11 +514,19 @@ def fetch_all(cfg):
     for name, fn in SOURCES.items():
         try:
             found = fn(cfg, session)
+            if found is None:
+                status[name] = "off (no API key set)"
+                continue
             all_jobs += found
             status[name] = f"ok ({len(found)} listings)"
         except Exception as e:  # keep going if one site is down or changed
             status[name] = f"failed: {type(e).__name__}: {str(e)[:120]}"
-    # De-duplicate by id
+    for name, (found, err) in fetch_pages(cfg, session).items():
+        all_jobs += found
+        if found:
+            status[name] = f"ok ({len(found)} listings)" + (f", one page failed: {err}" if err else "")
+        else:
+            status[name] = f"failed: {err}" if err else "ok (0 listings)"
     uniq = {}
     for j in all_jobs:
         uniq.setdefault(j["id"], j)

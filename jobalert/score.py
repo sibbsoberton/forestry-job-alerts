@@ -48,7 +48,14 @@ def score_job(job, cfg):
 
     loc_score = 0
     near = any(re.search(r"(?<![a-z])" + re.escape(p), everything) for p in cfg["near_places"])
-    if near:
+    where = " " + " ".join([loc, (job.get("summary") or "").lower()[:300]]) + " "
+    far = [m for m in cfg.get("far_markers", [])
+           if re.search(re.escape(m) + r"(?![a-z])", where if m.startswith(" ") else where.replace(",", " "))]
+    if far:
+        near = False
+        loc_score = -cfg.get("far_penalty", 20)
+        reasons.append("far away (" + far[0].strip() + ")")
+    elif near:
         loc_score = cfg.get("near_bonus", 15)
         reasons.append("reachable area")
     elif loc.strip():

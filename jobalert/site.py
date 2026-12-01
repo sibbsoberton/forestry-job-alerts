@@ -47,6 +47,7 @@ def render(jobs, status, watchlist, alert_threshold):
         f'<li><b>{html.escape(w["name"])}</b> <span class="when">{html.escape(w["when"])}</span><br>'
         f'{html.escape(w["note"])} <a href="{html.escape(w["url"])}" target="_blank" rel="noopener">Open</a></li>'
         for w in watchlist)
+    ok_count = sum(1 for v in status.values() if v.startswith("ok"))
     strong = sum(1 for j in jobs if j["score"] >= alert_threshold)
     return f"""<!doctype html>
 <html lang="en"><head>
@@ -85,7 +86,7 @@ a{{color:var(--green)}}footer{{margin-top:30px;color:var(--muted);font-size:13px
 </div>
 <div id="list">{cards}</div>
 <section><h2>Seasonal watch list</h2><p class="sub">Big seasonal hiring rounds that may not show up on the boards above.</p><ul>{watch}</ul></section>
-<footer><b>Sources this run</b><ul>{status_rows}</ul>
+<footer><details><summary><b>Sources this run</b> ({ok_count} of {len(status)} working)</summary><ul>{status_rows}</ul></details>
 Scores are a keyword match, not a judgement: always read the posting. The detailed shortlist with cover letter outlines lives in Claude.</footer>
 </main>
 <script>

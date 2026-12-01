@@ -7,6 +7,30 @@
   when: Usually Dec to Mar
   note: Forestry Data Collector, Tree Nursery Technician, Natural Resources Worker.
   url: https://jobs.toronto.ca/jobsatcity/
+- name: Royal Botanical Gardens student and intern jobs
+  when: Posted from December
+  note: Gardening, field botany, herbarium and horticulture roles in Burlington/Hamilton (GO + HSR). Their job portal can't be read automatically.
+  url: https://www.rbg.ca/about/careers/
+- name: Toronto Zoo seasonal jobs
+  when: Winter and spring
+  note: About 400 seasonal staff a year, including gardeners, browse collectors and conservation stewards. TTC reachable.
+  url: https://www.torontozoo.com/jobs
+- name: Ontario Parks summer jobs
+  when: Opens by late January
+  note: About 1,600 summer jobs a year. Most parks need a car, but some GTA-area ones don't.
+  url: https://www.ontarioparks.ca/careers
+- name: Ontario government (GO Jobs) email alert
+  when: Set up once
+  note: Its search can't be read automatically, so sign up for its email alert with "forestry", "ecology" and "natural resources".
+  url: https://www.gojobs.gov.on.ca/JobsAlert.aspx
+- name: Ontario Nature
+  when: Ongoing
+  note: Posts new jobs on LinkedIn only. Follow them there.
+  url: https://ontarionature.org/jobs
+- name: Indeed and LinkedIn alerts
+  when: Set up once
+  note: These sites forbid automated reading, so use their own email alerts for "forestry technician" near Toronto.
+  url: https://ca.indeed.com/
 - name: Credit Valley Conservation crews
   when: Usually winter
   note: Conservation parks and community stewardship crews; some sites reachable by MiWay.

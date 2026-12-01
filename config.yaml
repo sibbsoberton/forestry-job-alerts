@@ -4,7 +4,7 @@
 # A role is emailed to you when its score is at or above this number (0-100).
 alert_threshold: 50
 # Roles at or above this score are shown on the site (lower ones are hidden).
-show_threshold: 25
+show_threshold: 30
 
 # Words in the job TITLE. Higher weight = stronger signal. Matching is case-insensitive
 # and a word matches the start of longer words ("forest" matches "forestry").
@@ -17,7 +17,10 @@ title_keywords:
   ecolog: 28
   conservation: 22
   restoration: 24
-  stewardship: 24
+  stewardship: 26
+  land steward: 12
+  landscap: 12
+  gardener: 12
   naturali: 20
   natural heritage: 22
   natural resource: 22
@@ -109,6 +112,39 @@ blockers:
   "valid class g": 3
   "g licence": 3
   "g license": 3
+  "dz licence": 8
+  "dz license": 8
+  "class dz": 8
+
+# Places that mean the job is far away, even if a GTA town name also appears
+# (for example "Burlington, Nova Scotia"). Subtracted like far_penalty.
+far_markers:
+  - british columbia
+  - " bc"
+  - alberta
+  - " ab"
+  - saskatchewan
+  - manitoba
+  - quebec
+  - québec
+  - " qc"
+  - nova scotia
+  - " ns"
+  - new brunswick
+  - newfoundland
+  - prince edward island
+  - yukon
+  - nunavut
+  - northwest territories
+  - vancouver
+  - montreal
+  - ottawa
+  - sault ste
+  - thunder bay
+  - sudbury
+  - peterborough
+  - norfolk county
+  - owen sound
 
 # Places you can reach without a car (TTC, GO, HSR, MiWay, YRT, Brampton Transit).
 near_places:
@@ -168,6 +204,6 @@ search_terms:
 
 # Job Bank location search (Toronto + Hamilton areas)
 jobbank_locations:
-  - Toronto, ON
-  - Hamilton, ON
-  - Mississauga, ON
+  - Toronto
+  - Hamilton
+  - Mississauga

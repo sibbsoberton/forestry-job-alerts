@@ -10,7 +10,13 @@ Silas's skills, emails new strong matches, and publishes everything as a web pag
    - Conservation Ontario careers (covers TRCA, Credit Valley, Conservation Halton, Hamilton Conservation and the other authorities)
    - Job Bank (Government of Canada), searched around Toronto, Hamilton and Mississauga
    - GoodWork.ca
-   - ECOWorks (Toronto, Hamilton and Indigenous-opportunity listings)
+   - ECOWorks (eleven GTA/Hamilton towns plus Indigenous-opportunity listings)
+   - City of Toronto (its public job sitemap), Region of Peel, City of Brampton, City of Richmond Hill
+   - TRCA and Evergreen (Dayforce job feeds, if the employer has them switched on)
+   - Conservation Halton, LEAF, Green Venture, Bruce Trail Conservancy, Canadian Institute of Forestry,
+     Mississaugas of the Credit First Nation job board, CharityVillage
+   - Consulting and tree care: Dillon Consulting, Onterris (Matrix Solutions), Davey Tree (Ontario only)
+   - Optional: Adzuna's free job-search API, which pulls in roles from many other boards
 3. Each role gets a 0-100 score from keywords in `config.yaml` (title words, skills, seniority, blockers like "own vehicle", and whether it's in a transit-reachable town).
 4. Roles scoring 50+ that you haven't been emailed about go out in one email via **Resend**.
 5. The page in `public/` is rebuilt and committed. **Render** notices the commit and republishes the site.
@@ -27,6 +33,9 @@ emails, add a town to `near_places`, or add a keyword with a weight. Seasonal re
     pip install -r requirements.txt
     python run.py --no-email
     python -m pytest tests
+
+The footer of the site lists every source and whether it worked on the last run. A source that
+fails never stops the others.
 
 Sites the app can't read: TRCA's own Dayforce board and City of Toronto's board load their
 listings with JavaScript or block automated readers, Indeed/Glassdoor forbid it. TRCA roles still
