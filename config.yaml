@@ -1,0 +1,173 @@
+# Settings for Silas's job alerts. Edit this file on GitHub to change what counts as a match.
+# Nothing secret goes in here: email address and API key are set in GitHub "Secrets".
+
+# A role is emailed to you when its score is at or above this number (0-100).
+alert_threshold: 50
+# Roles at or above this score are shown on the site (lower ones are hidden).
+show_threshold: 25
+
+# Words in the job TITLE. Higher weight = stronger signal. Matching is case-insensitive
+# and a word matches the start of longer words ("forest" matches "forestry").
+title_keywords:
+  forest: 30
+  silvicult: 30
+  arborist: 22
+  urban forest: 10
+  tree: 18
+  ecolog: 28
+  conservation: 22
+  restoration: 24
+  stewardship: 24
+  naturali: 20
+  natural heritage: 22
+  natural resource: 22
+  invasive: 22
+  wetland: 18
+  watershed: 16
+  biolog: 14
+  botan: 18
+  environmental technician: 22
+  field technician: 18
+  field assistant: 18
+  field crew: 18
+  ecosystem: 18
+  habitat: 18
+  planting: 16
+  nursery: 14
+  parks: 10
+  horticult: 10
+  gis: 16
+  remote sensing: 22
+  drone: 18
+  uav: 18
+  environment: 10
+  technician: 10
+  crew: 6
+  sustainab: 6
+  intern: 8
+  seasonal: 6
+  summer: 4
+  student: 2
+
+# Words anywhere in the description. Smaller weights, capped at desc_cap total.
+desc_keywords:
+  qgis: 6
+  arcgis: 4
+  gis: 4
+  drone: 6
+  uav: 6
+  remote sensing: 6
+  silvicult: 8
+  tree planting: 6
+  invasive species: 5
+  plot survey: 6
+  forest inventory: 6
+  regeneration: 4
+  report writing: 3
+  spanish: 4
+  indigenous: 4
+  first nations: 4
+  ecological restoration: 6
+  vegetation: 4
+  species at risk: 3
+  data collection: 3
+  field work: 3
+  fieldwork: 3
+desc_cap: 25
+
+# Title words that usually mean the role is out of reach or unrelated. Subtracted.
+negative_title:
+  senior: 30
+  sr.: 30
+  manager: 25
+  director: 40
+  supervisor: 12
+  principal: 30
+  lead: 8
+  chief: 40
+  president: 50
+  engineer: 15
+  accountant: 50
+  nurse: 60
+  driver: 25
+  sales: 40
+  mechanic: 40
+  lawyer: 60
+  counsel: 40
+  professor: 40
+
+# Words in the description that hint at a blocker. Subtracted (shown on the site as a warning).
+blockers:
+  "5+ years": 15
+  "5 years": 12
+  "7 years": 20
+  "10 years": 25
+  "professional engineer": 20
+  "p.eng": 20
+  "own vehicle": 8
+  "reliable transportation": 6
+  "valid class g": 3
+  "g licence": 3
+  "g license": 3
+
+# Places you can reach without a car (TTC, GO, HSR, MiWay, YRT, Brampton Transit).
+near_places:
+  - toronto
+  - scarborough
+  - etobicoke
+  - north york
+  - east york
+  - york
+  - vaughan
+  - concord
+  - woodbridge
+  - kleinberg
+  - mississauga
+  - brampton
+  - markham
+  - richmond hill
+  - pickering
+  - ajax
+  - whitby
+  - oshawa
+  - oakville
+  - burlington
+  - milton
+  - hamilton
+  - dundas
+  - ancaster
+  - stoney creek
+  - grimsby
+  - aurora
+  - newmarket
+  - king city
+  - caledon
+  - bolton
+  - georgetown
+  - halton
+  - peel
+  - durham
+  - gta
+  - greater toronto
+  - remote
+  - hybrid
+near_bonus: 15
+far_penalty: 20   # applied when a location is given and none of the near places appear
+
+# Search terms used for sources that take a keyword search.
+search_terms:
+  - forestry
+  - forest technician
+  - ecologist
+  - ecology
+  - conservation
+  - restoration
+  - arborist
+  - environmental technician
+  - stewardship
+
+# Job Bank location search (Toronto + Hamilton areas)
+jobbank_locations:
+  - Toronto, ON
+  - Hamilton, ON
+  - Mississauga, ON

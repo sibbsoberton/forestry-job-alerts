@@ -1,0 +1,13 @@
+# Render Blueprint: a free static site that serves the public/ folder.
+# GitHub Actions refreshes public/ twice a day; Render redeploys on each commit.
+services:
+  - type: web
+    name: forestry-job-alerts
+    runtime: static
+    buildCommand: echo "Site is pre-built by GitHub Actions"
+    staticPublishPath: ./public
+    autoDeployTrigger: commit
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex
