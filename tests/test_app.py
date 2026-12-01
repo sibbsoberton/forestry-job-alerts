@@ -102,3 +102,40 @@ def test_dayforce_feed():
 def test_far_markers():
     assert s("Farm team worker", "", "Centre Burlington, Nova Scotia") < CFG["show_threshold"]
     assert s("Land Stewardship Assistant", "Dundas / Niagara Escarpment") >= CFG["alert_threshold"]
+
+
+from jobalert import grad  # noqa: E402
+
+
+def g(title, summary=""):
+    return grad.score_grad({"title": title, "summary": summary, "employer": "", "location": ""})["score"]
+
+
+def test_grad_scoring():
+    good = g("Funded MSc position: urban forest growth modelling", "University of Toronto, stipend provided")
+    far = g("MSc position in boreal forest ecology", "Lakehead University, Thunder Bay, funded")
+    phd = g("PhD position in forest genomics", "University of Toronto")
+    notgrad = g("Forestry Technician", "Toronto")
+    assert good >= 50 and far < good and phd < 35 and notgrad == 0
+
+
+def test_grad_feeds():
+    wp = [{"title": {"rendered": "Funded MSc position &#8211; urban green spaces"}, "link": "https://csee-scee.ca/job/x/",
+           "content": {"rendered": "<p>McMaster University, Hamilton</p>"}, "date": "2026-11-20T10:00:00"}]
+    items = grad.parse_wp_json(wp, "CSEE job board")
+    assert items[0]["title"] == "Funded MSc position – urban green spaces" and "McMaster" in items[0]["summary"]
+    rss = """<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
+    <item><title>MS or PhD in forest remote sensing, University of Guelph</title><link>https://eeb.uconn.edu/2026/11/30/x/</link>
+    <pubDate>Mon, 30 Nov 2026 12:00:00 +0000</pubDate><content:encoded><![CDATA[<p>Funded. LiDAR and drones.</p>]]></content:encoded></item>
+    </channel></rss>"""
+    items = grad._rss(rss, "UConn EEB opportunities list")
+    assert items[0]["url"].startswith("https://eeb.uconn.edu") and "LiDAR" in items[0]["summary"]
+    assert grad.score_grad(items[0])["score"] >= 50
+
+
+def test_quals_do_not_lower_score():
+    base = score_job({"title": "Seasonal Forestry Technician", "location": "Hamilton", "summary": ""}, CFG)
+    withq = score_job({"title": "Seasonal Forestry Technician", "location": "Hamilton",
+                       "summary": "Chainsaw certificate, First Aid and a valid G licence required"}, CFG)
+    assert withq["score"] == base["score"]
+    assert {"Chainsaw certificate", "First Aid/CPR", "G licence"} <= set(withq["quals"])

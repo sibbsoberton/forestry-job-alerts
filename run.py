@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 from jobalert import emailer, site
+from jobalert.grad import fetch_grad, score_grad
 from jobalert.score import score_job
 from jobalert.sources import fetch_all
 
@@ -34,20 +35,28 @@ def main(send_email=True, jobs=None, status=None):
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     if jobs is None:
         jobs, status = fetch_all(cfg)
+        if cfg.get("grad_search", True):
+            import requests
+            grads, gstatus = fetch_grad(requests.Session())
+            jobs += grads
+            status.update({f"MSc: {k}": v for k, v in gstatus.items()})
     print("Sources:", json.dumps(status, indent=1))
 
     current, new_matches = [], []
     for j in jobs:
-        j.update(score_job(j, cfg))
+        grad = j.get("kind") == "grad"
+        j.update(score_grad(j) if grad else score_job(j, cfg))
+        show_at = cfg.get("grad_show_threshold", 35) if grad else cfg["show_threshold"]
+        alert_at = cfg.get("grad_alert_threshold", 50) if grad else cfg["alert_threshold"]
         old = state.get(j["id"])
         j["first_seen"] = old["first_seen"] if old else now_iso
         j["emailed"] = old.get("emailed", False) if old else False
         j["new_this_run"] = old is None
         j["last_seen"] = now_iso
         state[j["id"]] = j
-        if j["score"] >= cfg["show_threshold"]:
+        if j["score"] >= show_at:
             current.append(j)
-        if j["score"] >= cfg["alert_threshold"] and not j["emailed"]:
+        if j["score"] >= alert_at and not j["emailed"]:
             new_matches.append(j)
 
     # Forget listings not seen for a long time
@@ -57,7 +66,8 @@ def main(send_email=True, jobs=None, status=None):
     # If every source failed, keep showing the last known roles rather than an empty page
     if not jobs:
         recent = (now - timedelta(days=3)).isoformat()
-        current = [v for v in state.values() if v["score"] >= cfg["show_threshold"] and v["last_seen"] >= recent]
+        current = [v for v in state.values() if v["last_seen"] >= recent and v["score"] >= (
+            cfg.get("grad_show_threshold", 35) if v.get("kind") == "grad" else cfg["show_threshold"])]
 
     if new_matches and send_email:
         new_matches.sort(key=lambda j: -j["score"])

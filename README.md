@@ -23,6 +23,21 @@ Silas's skills, emails new strong matches, and publishes everything as a web pag
 
 `data/jobs.json` remembers which roles were already seen and emailed, so you only hear about new ones.
 
+## MSc positions tab
+
+The site has a second tab for funded MSc (and MSc/PhD) openings in forestry, ecology and remote
+sensing. It reads U of T Forestry, Guelph Environmental Sciences and Geography, the UTM urban forest
+lab, the CSEE and CanSEE job boards, the UConn EEB opportunities list and the Texas A&M natural
+resources board. Positions are ranked by topic and by whether the school is commutable from
+Toronto/Hamilton (U of T, TMU, York, McMaster, Guelph, Waterloo, Laurier, Brock, Ontario Tech).
+New strong ones are included in the alert email, marked "MSc POSITION".
+
+## Qualifications
+
+Licences and certificates you can get (G licence, chainsaw, First Aid, ISA, pesticide, ELC,
+drone pilot, Butternut assessor...) never lower a score. They show as grey "Get:" tags so you
+know what to line up. Only years of experience and needing your own car lower a score a little.
+
 ## Changing what counts as a match
 
 Edit `config.yaml` on GitHub (pencil icon). For example raise `alert_threshold` if you get too many

@@ -13,9 +13,11 @@ def _card(j, now_iso):
     if is_new:
         tags.append('<span class="tag new">New</span>')
     if j["near"]:
-        tags.append('<span class="tag near">Transit reachable</span>')
+        tags.append('<span class="tag near">' + ("Commutable" if j.get("kind") == "grad" else "Transit reachable") + '</span>')
     for b in j["blockers"]:
         tags.append(f'<span class="tag warn">{html.escape(b)}</span>')
+    for q in j.get("quals", []):
+        tags.append(f'<span class="tag get">Get: {html.escape(q)}</span>')
     dates = []
     if j.get("closing"):
         dates.append(f"Closes {html.escape(j['closing'])}")
@@ -40,8 +42,13 @@ def _card(j, now_iso):
 def render(jobs, status, watchlist, alert_threshold):
     now = datetime.now(TZ)
     now_iso = now.isoformat()
-    jobs = sorted(jobs, key=lambda j: (-j["score"], j["title"]))
+    everything = sorted(jobs, key=lambda j: (-j["score"], j["title"]))
+    jobs = [j for j in everything if j.get("kind") != "grad"]
+    grads = [j for j in everything if j.get("kind") == "grad"]
     cards = "\n".join(_card(j, now_iso) for j in jobs) or "<p>No matching roles open right now. Check back after the next update.</p>"
+    grad_cards = "\n".join(_card(j, now_iso) for j in grads) or (
+        "<p>No forestry MSc openings found near you right now. Professors post most funded positions "
+        "between October and March for September starts.</p>")
     status_rows = "".join(f"<li><b>{html.escape(k)}</b>: {html.escape(v)}</li>" for k, v in status.items())
     watch = "".join(
         f'<li><b>{html.escape(w["name"])}</b> <span class="when">{html.escape(w["when"])}</span><br>'
@@ -68,12 +75,18 @@ h1{{font-size:26px;margin:0 0 4px}}.sub{{color:var(--muted);margin:0 0 18px}}
 .body{{flex:1;min-width:0}}h3{{margin:0;font-size:17px}}h3 a{{color:var(--ink)}}.meta{{margin:2px 0;color:var(--muted)}}
 .small,.why{{margin:2px 0;font-size:13px;color:var(--muted)}}.tags{{margin:4px 0}}
 .tag{{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-right:4px;background:var(--light);color:var(--green)}}
-.tag.warn{{background:var(--warnbg);color:var(--warn)}}.tag.new{{background:var(--newbg);color:var(--new);font-weight:700}}
+.tag.get{{background:transparent;border:1px solid var(--line);color:var(--muted)}}.tag.warn{{background:var(--warnbg);color:var(--warn)}}.tag.new{{background:var(--newbg);color:var(--new);font-weight:700}}
 section{{margin-top:30px}}section h2{{font-size:18px}}section li{{margin-bottom:8px}}.when{{color:var(--muted);font-size:13px}}
+.tabs{{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}}.tabs button{{font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;color:var(--muted);cursor:pointer}}.tabs button[aria-selected=true]{{color:var(--ink);border-color:var(--green)}}
 a{{color:var(--green)}}footer{{margin-top:30px;color:var(--muted);font-size:13px}}
 </style></head><body><main>
 <h1>Forestry and ecology job alerts</h1>
 <p class="sub">Roles in the GTA and Hamilton area, scored against my skills. Updated {now.strftime('%b %-d, %Y at %-I:%M %p')} Toronto time.</p>
+<nav class="tabs" role="tablist">
+ <button role="tab" id="tJobs" aria-selected="true">Jobs ({len(jobs)})</button>
+ <button role="tab" id="tGrad" aria-selected="false">MSc positions ({len(grads)})</button>
+</nav>
+<div id="pJobs">
 <div class="stats">
  <div class="stat"><b>{len(jobs)}</b>roles shown</div>
  <div class="stat"><b>{strong}</b>strong matches ({alert_threshold}+)</div>
@@ -86,11 +99,25 @@ a{{color:var(--green)}}footer{{margin-top:30px;color:var(--muted);font-size:13px
 </div>
 <div id="list">{cards}</div>
 <section><h2>Seasonal watch list</h2><p class="sub">Big seasonal hiring rounds that may not show up on the boards above.</p><ul>{watch}</ul></section>
+</div>
+<div id="pGrad" hidden>
+<p class="sub">Funded MSc and MSc/PhD openings posted by professors in forestry, ecology and remote sensing, ranked by topic fit and whether you could commute (U of T, TMU, York, McMaster, Guelph, Waterloo). Farther schools are marked.</p>
+<div id="glist">{grad_cards}</div>
+<section><h2>Worth emailing directly</h2><ul>
+<li><b>U of T Forestry (Daniels)</b>: research-stream MScF openings are listed on the <a href="https://academic.daniels.utoronto.ca/forestry/?p=153" target="_blank" rel="noopener">openings page</a>; applications for September usually close in early winter.</li>
+<li><b>Professors without a posted opening</b>: many fund students but never post. A short email with your CV and thesis summary (urban tree growth modelling) to a matching supervisor works well.</li>
+</ul></section>
+</div>
 <footer><details><summary><b>Sources this run</b> ({ok_count} of {len(status)} working)</summary><ul>{status_rows}</ul></details>
 Scores are a keyword match, not a judgement: always read the posting. The detailed shortlist with cover letter outlines lives in Claude.</footer>
 </main>
 <script>
 const f=()=>{{const n=document.getElementById('fNear').checked,s=document.getElementById('fStrong').checked,w=document.getElementById('fNew').checked;
-document.querySelectorAll('.job').forEach(el=>{{const ok=(!n||el.dataset.near==='1')&&(!s||+el.dataset.score>={alert_threshold})&&(!w||el.dataset.new==='1');el.style.display=ok?'':'none'}})}};
+document.querySelectorAll('#list .job').forEach(el=>{{const ok=(!n||el.dataset.near==='1')&&(!s||+el.dataset.score>={alert_threshold})&&(!w||el.dataset.new==='1');el.style.display=ok?'':'none'}})}};
 ['fNear','fStrong','fNew'].forEach(id=>document.getElementById(id).addEventListener('change',f));
+const tab=g=>{{document.getElementById('pJobs').hidden=g;document.getElementById('pGrad').hidden=!g;
+document.getElementById('tJobs').setAttribute('aria-selected',!g);document.getElementById('tGrad').setAttribute('aria-selected',g);
+try{{location.hash=g?'msc':''}}catch(e){{}}}};
+document.getElementById('tJobs').onclick=()=>tab(false);document.getElementById('tGrad').onclick=()=>tab(true);
+if(location.hash==='#msc')tab(true);
 </script></body></html>"""

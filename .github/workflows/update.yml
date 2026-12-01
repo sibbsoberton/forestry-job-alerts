@@ -5,7 +5,12 @@ on:
     # Twice a day: 7:00 AM and 5:00 PM Toronto time (EST, UTC-5). During daylight time this is 8 AM / 6 PM.
     - cron: "0 12 * * *"
     - cron: "0 22 * * *"
-  workflow_dispatch: {}   # adds a "Run workflow" button for a manual run
+  workflow_dispatch:      # adds a "Run workflow" button for a manual run
+    inputs:
+      skip_adzuna:
+        description: "Skip Adzuna on this manual run (saves your Adzuna calls)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -32,6 +37,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          SKIP_ADZUNA: ${{ inputs.skip_adzuna }}
         run: python run.py
       - name: Save results (Render redeploys the site from this commit)
         run: |

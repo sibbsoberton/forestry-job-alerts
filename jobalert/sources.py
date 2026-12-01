@@ -201,7 +201,8 @@ import json  # noqa: E402
 JOB_WORDS = re.compile(
     r"(technician|assistant|coordinator|crew|steward|forest|ecolog|arborist|intern|student|"
     r"seasonal|summer|specialist|planner|analyst|officer|worker|leader|labourer|gardener|"
-    r"naturalist|biolog|botan|field|conservation|restoration|environment|tree|nursery|park)", re.I)
+    r"naturalist|biolog|botan|field|conservation|restoration|environment|tree|nursery|park|"
+    r"m\.?sc|master|graduate|ph\.?d|position)", re.I)
 SKIP_TEXT = re.compile(r"^(apply|apply now|read more|learn more|view|details|more|share|next|previous|"
                        r"sign in|log in|search|home|careers?|jobs?|employment)$", re.I)
 
@@ -466,7 +467,7 @@ def fetch_adzuna(cfg, session):
     """Optional: Adzuna's free job-search API (adds roles from many boards, including Indeed-style
     listings). Only runs if ADZUNA_APP_ID and ADZUNA_APP_KEY are set as GitHub secrets."""
     app_id, key = os.environ.get("ADZUNA_APP_ID"), os.environ.get("ADZUNA_APP_KEY")
-    if not app_id or not key:
+    if not app_id or not key or os.environ.get("SKIP_ADZUNA") == "true":
         return None
     # Kept deliberately small: one call per area per run (2 per run, 4 a day), because
     # Adzuna's free plan has a tight request limit. Change the areas in config.yaml.
@@ -523,7 +524,7 @@ def fetch_all(cfg):
         try:
             found = fn(cfg, session)
             if found is None:
-                status[name] = "off (no API key set)"
+                status[name] = "skipped this run" if os.environ.get("SKIP_ADZUNA") == "true" else "off (no API key set)"
                 continue
             all_jobs += found
             status[name] = f"ok ({len(found)} listings)"

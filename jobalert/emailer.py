@@ -13,11 +13,13 @@ def build_email(new_jobs, site_url=""):
         warn = ""
         if j["blockers"]:
             warn = f'<div style="color:#b45309;font-size:13px">Check: {html.escape(", ".join(j["blockers"]))}</div>'
+        if j.get("quals"):
+            warn += f'<div style="color:#6b7280;font-size:13px">To get: {html.escape(", ".join(j["quals"]))}</div>'
         meta = " · ".join(x for x in [j["employer"], j["location"], j["source"]] if x)
         closing = f' · closes {html.escape(j["closing"])}' if j.get("closing") else ""
         rows.append(f"""
 <tr><td style="padding:12px 0;border-bottom:1px solid #e5e7eb">
-  <div style="font-size:12px;font-weight:700;color:#166534">MATCH {j['score']}/100{' · reachable by transit' if j['near'] else ''}</div>
+  <div style="font-size:12px;font-weight:700;color:#166534">{'MSc POSITION' if j.get('kind') == 'grad' else 'MATCH'} {j['score']}/100{(' · commutable' if j.get('kind') == 'grad' else ' · reachable by transit') if j['near'] else ''}</div>
   <a href="{html.escape(j['url'])}" style="font-size:16px;font-weight:600;color:#14532d">{html.escape(j['title'])}</a>
   <div style="color:#4b5563;font-size:14px">{html.escape(meta)}{closing}</div>
   {warn}

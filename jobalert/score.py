@@ -45,6 +45,10 @@ def score_job(job, cfg):
 
     blockers = _hits(everything, cfg["blockers"])
     block_score = sum(blockers.values())
+    quals = []
+    for word, label in _hits(everything, cfg.get("quals_to_get", {})).items():
+        if label not in quals:
+            quals.append(label)
 
     loc_score = 0
     near = any(re.search(r"(?<![a-z])" + re.escape(p), everything) for p in cfg["near_places"])
@@ -69,4 +73,5 @@ def score_job(job, cfg):
         "near": near,
         "reasons": reasons,
         "blockers": list(blockers),
+        "quals": quals,
     }

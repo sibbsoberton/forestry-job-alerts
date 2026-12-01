@@ -6,9 +6,41 @@ alert_threshold: 50
 # Roles at or above this score are shown on the site (lower ones are hidden).
 show_threshold: 30
 
+# MSc positions tab (funded grad student openings near the GTA/Hamilton)
+grad_search: true
+grad_show_threshold: 35
+grad_alert_threshold: 50
+
 # Words in the job TITLE. Higher weight = stronger signal. Matching is case-insensitive
 # and a word matches the start of longer words ("forest" matches "forestry").
 title_keywords:
+  inventory: 14
+  tree inventory: 14
+  mapping: 12
+  cartograph: 12
+  geospatial: 18
+  geomatic: 18
+  drone pilot: 10
+  rpas: 18
+  lab technician: 14
+  laboratory: 10
+  soil: 10
+  native plant: 18
+  invasive species: 10
+  educator: 12
+  outdoor educ: 8
+  stewardship coordinator: 8
+  research technician: 18
+  research assistant: 16
+  vegetation: 18
+  vegetation management: 8
+  utility arborist: 6
+  line clearance: 18
+  ground person: 10
+  groundperson: 10
+  arborist assistant: 6
+  water resources: 12
+  aquatic: 12
   forest: 30
   silvicult: 30
   arborist: 22
@@ -101,22 +133,52 @@ negative_title:
   counsel: 40
   professor: 40
 
-# Words in the description that hint at a blocker. Subtracted (shown on the site as a warning).
+# Things that are hard to get quickly (years of experience, a car). Subtracted a little.
 blockers:
-  "5+ years": 15
-  "5 years": 12
-  "7 years": 20
+  "5+ years": 12
+  "5 years": 10
+  "7 years": 18
   "10 years": 25
   "professional engineer": 20
   "p.eng": 20
-  "own vehicle": 8
-  "reliable transportation": 6
-  "valid class g": 3
-  "g licence": 3
-  "g license": 3
-  "dz licence": 8
-  "dz license": 8
-  "class dz": 8
+  "own vehicle": 5
+  "reliable transportation": 3
+
+# Licences and certificates you're willing to get. These never lower a score:
+# they're listed on the site and in emails as "Get:" so you know what to line up.
+quals_to_get:
+  "class g": G licence
+  "g licence": G licence
+  "g license": G licence
+  "g2": G licence
+  "driver's licence": G licence
+  "drivers licence": G licence
+  "dz": DZ licence
+  "first aid": First Aid/CPR
+  "cpr": First Aid/CPR
+  "chainsaw": Chainsaw certificate
+  "brush saw": Brush saw training
+  "isa certified": ISA Certified Arborist
+  "certified arborist": ISA Certified Arborist
+  "arborist certification": ISA Certified Arborist
+  "tree trimmer": Utility arborist / tree trimmer
+  "pesticide": Ontario pesticide licence
+  "exterminator": Ontario pesticide licence
+  "ecological land classification": ELC certification
+  "elc": ELC certification
+  "butternut": Butternut Health Assessor
+  "rpas": Drone pilot certificate
+  "drone pilot": Drone pilot certificate
+  "advanced operations": Drone pilot certificate
+  "whmis": WHMIS
+  "working at heights": Working at Heights
+  "wetland evaluation": OWES wetland evaluation
+  "owes": OWES wetland evaluation
+  "boat": Pleasure Craft licence
+  "electrofishing": Electrofishing certificate
+  "wilderness first aid": Wilderness First Aid
+  "rpf": Registered Professional Forester (later)
+  "registered professional forester": Registered Professional Forester (later)
 
 # Places that mean the job is far away, even if a GTA town name also appears
 # (for example "Burlington, Nova Scotia"). Subtracted like far_penalty.
@@ -214,8 +276,8 @@ jobbank_locations:
 # so 2 lines = 4 requests a day. "what_or" matches any of the words.
 adzuna_searches:
   - where: Toronto
-    what_or: forestry forester arborist ecologist ecology conservation stewardship silviculture naturalist
+    what_or: forestry forester arborist ecologist ecology conservation stewardship silviculture naturalist gis drone vegetation nursery invasive
     km: 40
   - where: Hamilton
-    what_or: forestry forester arborist ecologist ecology conservation stewardship silviculture naturalist
+    what_or: forestry forester arborist ecologist ecology conservation stewardship silviculture naturalist gis drone vegetation nursery invasive
     km: 30
