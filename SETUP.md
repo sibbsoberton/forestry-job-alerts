@@ -42,3 +42,4 @@ forbid automated reading themselves, like Indeed).
 2. In GitHub: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Add
    `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`.
 The next run picks them up automatically. Without them, the site footer shows Adzuna as "off".
+The app makes only 2 Adzuna requests per run (4 a day). The searches are listed under `adzuna_searches` in `config.yaml`; each extra line adds 2 requests a day.

@@ -468,20 +468,22 @@ def fetch_adzuna(cfg, session):
     app_id, key = os.environ.get("ADZUNA_APP_ID"), os.environ.get("ADZUNA_APP_KEY")
     if not app_id or not key:
         return None
+    # Kept deliberately small: one call per area per run (2 per run, 4 a day), because
+    # Adzuna's free plan has a tight request limit. Change the areas in config.yaml.
     jobs = []
-    for where in ("Toronto", "Hamilton"):
-        for q in cfg["search_terms"][:6]:
-            time.sleep(1)
-            r = session.get("https://api.adzuna.com/v1/api/jobs/ca/search/1", timeout=30, params={
-                "app_id": app_id, "app_key": key, "what": q, "where": where, "distance": 50,
-                "max_days_old": 30, "results_per_page": 50, "content-type": "application/json"})
-            r.raise_for_status()
-            for it in r.json().get("results", []):
-                jobs.append(_job("Adzuna", it.get("title", ""), it.get("redirect_url", ""),
-                                 employer=(it.get("company") or {}).get("display_name", ""),
-                                 location=(it.get("location") or {}).get("display_name", ""),
-                                 posted=(it.get("created") or "")[:10],
-                                 summary=BeautifulSoup(it.get("description", ""), "html.parser").get_text(" ")))
+    for area in cfg.get("adzuna_searches", [])[:3]:
+        time.sleep(PAUSE)  # no automatic retry here: every request counts against the limit
+        r = session.get("https://api.adzuna.com/v1/api/jobs/ca/search/1", timeout=30, params={
+            "app_id": app_id, "app_key": key, "what_or": area["what_or"], "where": area["where"],
+            "distance": area.get("km", 40), "max_days_old": 14, "results_per_page": 50,
+            "sort_by": "date", "content-type": "application/json"})
+        r.raise_for_status()
+        for it in r.json().get("results", []):
+            jobs.append(_job("Adzuna", it.get("title", ""), it.get("redirect_url", ""),
+                             employer=(it.get("company") or {}).get("display_name", ""),
+                             location=(it.get("location") or {}).get("display_name", ""),
+                             posted=(it.get("created") or "")[:10],
+                             summary=BeautifulSoup(it.get("description", ""), "html.parser").get_text(" ")))
     return jobs
 
 

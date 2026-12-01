@@ -207,3 +207,13 @@ jobbank_locations:
   - Toronto
   - Hamilton
   - Mississauga
+
+# Adzuna searches (only used if the ADZUNA secrets are set). Each line is ONE request per run,
+# so 2 lines = 4 requests a day. "what_or" matches any of the words.
+adzuna_searches:
+  - where: Toronto
+    what_or: forestry forester arborist ecologist ecology conservation restoration stewardship silviculture
+    km: 40
+  - where: Hamilton
+    what_or: forestry forester arborist ecologist ecology conservation restoration stewardship silviculture
+    km: 30
