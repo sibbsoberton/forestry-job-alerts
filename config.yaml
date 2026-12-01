@@ -19,6 +19,8 @@ title_keywords:
   restoration: 24
   stewardship: 26
   land steward: 12
+  land based: 20
+  land-based: 20
   landscap: 12
   gardener: 12
   naturali: 20
@@ -212,8 +214,8 @@ jobbank_locations:
 # so 2 lines = 4 requests a day. "what_or" matches any of the words.
 adzuna_searches:
   - where: Toronto
-    what_or: forestry forester arborist ecologist ecology conservation restoration stewardship silviculture
+    what_or: forestry forester arborist ecologist ecology conservation stewardship silviculture naturalist
     km: 40
   - where: Hamilton
-    what_or: forestry forester arborist ecologist ecology conservation restoration stewardship silviculture
+    what_or: forestry forester arborist ecologist ecology conservation stewardship silviculture naturalist
     km: 30
