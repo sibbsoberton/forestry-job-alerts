@@ -116,7 +116,8 @@ def test_grad_scoring():
     far = g("MSc position in boreal forest ecology", "Lakehead University, Thunder Bay, funded")
     phd = g("PhD position in forest genomics", "University of Toronto")
     notgrad = g("Forestry Technician", "Toronto")
-    assert good >= 50 and far < good and phd < 35 and notgrad == 0
+    assert good >= 50 and far < 50 and phd < 35 and notgrad == 0
+    assert g("Research fellowship for graduate students: Costa Rica", "forest ecology funded") < 50
 
 
 def test_grad_feeds():

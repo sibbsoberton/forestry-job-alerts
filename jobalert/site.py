@@ -101,7 +101,7 @@ a{{color:var(--green)}}footer{{margin-top:30px;color:var(--muted);font-size:13px
 <section><h2>Seasonal watch list</h2><p class="sub">Big seasonal hiring rounds that may not show up on the boards above.</p><ul>{watch}</ul></section>
 </div>
 <div id="pGrad" hidden>
-<p class="sub">Funded MSc and MSc/PhD openings posted by professors in forestry, ecology and remote sensing, ranked by topic fit and whether you could commute (U of T, TMU, York, McMaster, Guelph, Waterloo). Farther schools are marked.</p>
+<p class="sub">Funded MSc and MSc/PhD openings posted by professors in forestry, ecology and remote sensing, ranked by topic fit and whether you could commute (U of T, TMU, York, McMaster, Guelph, Waterloo). Openings at farther schools are left out.</p>
 <div id="glist">{grad_cards}</div>
 <section><h2>Worth emailing directly</h2><ul>
 <li><b>U of T Forestry (Daniels)</b>: research-stream MScF openings are listed on the <a href="https://academic.daniels.utoronto.ca/forestry/?p=153" target="_blank" rel="noopener">openings page</a>; applications for September usually close in early winter.</li>

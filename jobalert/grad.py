@@ -63,6 +63,9 @@ def score_grad(item):
     if phd_only:
         reasons.append("PhD only")
     score = 20 + topic + place + funded - (25 if phd_only else 0)
+    if not near_hits:
+        # Only commutable schools are shown and emailed (grad_show_threshold is 40)
+        score = min(score, 39 if far_hits else 35)
     return {"score": max(0, min(100, score)), "near": bool(near_hits), "reasons": reasons,
             "blockers": ["PhD only"] if phd_only else [], "quals": []}
 
@@ -105,15 +108,12 @@ GRAD_PAGES = [
     {"name": "Guelph Geography", "url": "https://geg.uoguelph.ca/graduate-opportunities",
      "links": r"geg\.uoguelph\.ca/.*(position|opportunit|node/\d+)", "headings": True,
      "employer": "University of Guelph, Geography", "location": "Guelph"},
-    {"name": "UTM Urban Forest lab (Conway)", "url": "https://sites.utm.utoronto.ca/conway/node/71",
-     "headings": True, "employer": "University of Toronto Mississauga", "location": "Mississauga"},
     {"name": "Natural Resources Job Board (TAMU)", "url": "https://jobs.rwfm.tamu.edu/search/?q=canada",
      "links": r"jobs\.rwfm\.tamu\.edu/view-job/\?id=\d+"},
 ]
 
 GRAD_FEEDS = [
     ("CSEE job board", "json", "https://csee-scee.ca/wp-json/wp/v2/job-listings?per_page=50"),
-    ("CanSEE job listings", "rss", "https://cansee.ca/category/job-listings/feed/"),
     ("UConn EEB opportunities list", "rss", "https://eeb.uconn.edu/category/opportunities/feed/"),
 ]
 

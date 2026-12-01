@@ -8,7 +8,7 @@ show_threshold: 30
 
 # MSc positions tab (funded grad student openings near the GTA/Hamilton)
 grad_search: true
-grad_show_threshold: 35
+grad_show_threshold: 40
 grad_alert_threshold: 50
 
 # Words in the job TITLE. Higher weight = stronger signal. Matching is case-insensitive

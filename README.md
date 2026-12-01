@@ -26,8 +26,7 @@ Silas's skills, emails new strong matches, and publishes everything as a web pag
 ## MSc positions tab
 
 The site has a second tab for funded MSc (and MSc/PhD) openings in forestry, ecology and remote
-sensing. It reads U of T Forestry, Guelph Environmental Sciences and Geography, the UTM urban forest
-lab, the CSEE and CanSEE job boards, the UConn EEB opportunities list and the Texas A&M natural
+sensing. It reads U of T Forestry, Guelph Environmental Sciences and Geography, the CSEE job board, the UConn EEB opportunities list and the Texas A&M natural
 resources board. Positions are ranked by topic and by whether the school is commutable from
 Toronto/Hamilton (U of T, TMU, York, McMaster, Guelph, Waterloo, Laurier, Brock, Ontario Tech).
 New strong ones are included in the alert email, marked "MSc POSITION".
