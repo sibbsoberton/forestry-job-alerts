@@ -22,11 +22,21 @@ HEADERS = {
 PAUSE = 2.0
 
 
-def _get(url, session):
-    time.sleep(PAUSE)
-    r = session.get(url, headers=HEADERS, timeout=30)
+def _request(session, method, url, **kw):
+    """One polite request, retried once after a pause if the site says "too many requests"."""
+    kw.setdefault("timeout", 30)
+    kw["headers"] = {**HEADERS, **kw.get("headers", {})}
+    for attempt in range(2):
+        time.sleep(PAUSE if attempt == 0 else 20)
+        r = session.request(method, url, **kw)
+        if r.status_code not in (429, 502, 503):
+            break
     r.raise_for_status()
-    return r.text
+    return r
+
+
+def _get(url, session):
+    return _request(session, "GET", url).text
 
 
 def _clean(s):
@@ -124,6 +134,10 @@ def parse_jobbank(html, base="https://www.jobbank.gc.ca"):
 def fetch_jobbank(cfg, session):
     jobs, errors, tries = [], [], 0
     terms = cfg.get("jobbank_terms") or cfg["search_terms"][:5]
+    try:
+        _get("https://www.jobbank.gc.ca/jobsearch/", session)
+    except Exception:
+        pass
     for loc in cfg.get("jobbank_locations", ["Toronto"]):
         for q in terms:
             tries += 1
@@ -132,7 +146,8 @@ def fetch_jobbank(cfg, session):
                 html = _get(JB_SEARCH.format(q=quote_plus(q), loc=quote_plus(loc)), session)
                 jobs += parse_jobbank(html)
             except Exception as e:
-                errors.append(f"{q}/{loc}: {type(e).__name__}")
+                code = getattr(getattr(e, "response", None), "status_code", "")
+                errors.append(f"{q}/{loc}: {type(e).__name__} {code}")
     if errors and len(errors) == tries:
         raise RuntimeError("all searches failed, e.g. " + errors[0])
     return jobs
@@ -265,7 +280,7 @@ def parse_headings(html, base, source, employer="", location=""):
     jobs = []
     for h in soup.find_all(["h2", "h3", "h4"]):
         title = _clean(h.get_text(" "))
-        if not (4 < len(title) < 120) or not JOB_WORDS.search(title):
+        if not (4 < len(title) < 90) or not JOB_WORDS.search(title) or "?" in title or "!" in title:
             continue
         body = []
         for sib in h.find_next_siblings():
@@ -302,19 +317,14 @@ PAGES = [
      "links": ICIMS, "employer": "Region of Peel", "location": "Peel Region (Brampton/Mississauga)"},
     {"name": "City of Brampton", "url": "https://careersff-brampton.icims.com/jobs/search?ss=1&in_iframe=1",
      "links": ICIMS, "employer": "City of Brampton", "location": "Brampton"},
-    {"name": "City of Richmond Hill", "url": "https://jobs-richmondhill.icims.com/jobs/search?ss=1&in_iframe=1",
-     "links": ICIMS, "employer": "City of Richmond Hill", "location": "Richmond Hill"},
-    # Conservation authorities with their own pages
     {"name": "Conservation Halton", "url": "https://www.conservationhalton.ca/about-us/employment/",
      "headings": True, "links": r"cognitoforms\.com|conservationhalton\.ca/.*(job|posting|career)",
      "employer": "Conservation Halton", "location": "Burlington / Milton"},
     # Non-profits
-    {"name": "LEAF", "url": "https://www.yourleaf.org/employment-opportunities", "headings": True,
-     "links": r"yourleaf\.org/(?!employment-opportunities)[a-z0-9-]*(leader|assistant|coordinator|steward|"
-              r"manager|intern|planting|forest|technician|crew)[a-z0-9-]*/?$",
+    {"name": "LEAF", "url": "https://www.yourleaf.org/employment-opportunities",
+     "links": r"yourleaf\.org/(?!employment-opportunities)[a-z0-9-]*(leader|assistant|coordinator|intern|"
+              r"technician|manager|crew-member|position|officer|specialist)(-\d+)?/?$",
      "employer": "LEAF", "location": "Toronto"},
-    {"name": "Green Venture", "url": "https://www.greenventure.ca/careers", "headings": True,
-     "employer": "Green Venture", "location": "Hamilton"},
     {"name": "Canadian Institute of Forestry", "url": "https://www.cif-ifc.org/job-board/", "headings": True,
      "links": r"cif-ifc\.org/job[s-]?/|cif-ifc\.org/job-board/.+"},
     {"name": "Mississaugas of the Credit FN job board", "url": "https://www.mncfn.ca/job-board", "headings": True,
@@ -355,14 +365,14 @@ def parse_sf_sitemap(xml, source, employer, keep=None, default_location=""):
         slug = m.group(1)
         if keep and not re.search(keep, slug):
             continue
-        words = slug.replace("-", " ")
+        words = re.sub(r"\s+[A-Z]\d[A-Z]\s?\d[A-Z]\d$", "", slug.replace("-", " "))  # postal code
         place = default_location
-        pm = re.search(r"([A-Z][A-Za-z.' ]+?)\s+ON(\s|$)", words)
-        if pm:
-            place = pm.group(1).split("  ")[-1]
-            words = words[:pm.start()].strip() or words
-        jobs.append(_job(source, words, loc, employer=employer, location=place + (", ON" if pm else ""),
-                         summary=slug.replace("-", " ")))
+        m2 = re.search(r"\s+ON$", words)
+        if m2:
+            words = words[:m2.start()]
+            place = words.split(" ")[0]  # these sites put the town first
+        jobs.append(_job(source, words, loc, employer=employer,
+                         location=place + (", ON" if m2 else ""), summary=slug.replace("-", " ")))
     return jobs
 
 
@@ -378,11 +388,9 @@ def fetch_davey(cfg, session):
 
 # ---------------------------------------------------------------- Applicant-tracking APIs
 def fetch_workable_btc(cfg, session):
-    time.sleep(PAUSE)
-    r = session.post("https://apply.workable.com/api/v3/accounts/bruce-trail-conservancy/jobs",
+    r = _request(session, "POST", "https://apply.workable.com/api/v3/accounts/bruce-trail-conservancy/jobs",
                      json={"query": "", "location": [], "department": [], "worktype": [], "remote": []},
-                     headers={**HEADERS, "Accept": "application/json"}, timeout=30)
-    r.raise_for_status()
+                     headers={"Accept": "application/json"})
     jobs = []
     for it in r.json().get("results", []):
         loc = it.get("location") or {}
@@ -395,11 +403,9 @@ def fetch_workable_btc(cfg, session):
 
 
 def _workday(session, host, tenant, site, search, source, employer):
-    time.sleep(PAUSE)
-    r = session.post(f"https://{host}/wday/cxs/{tenant}/{site}/jobs",
-                     json={"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": search},
-                     headers={**HEADERS, "Accept": "application/json"}, timeout=30)
-    r.raise_for_status()
+    r = _request(session, "POST", f"https://{host}/wday/cxs/{tenant}/{site}/jobs",
+                 json={"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": search},
+                 headers={"Accept": "application/json"})
     jobs = []
     for it in r.json().get("jobPostings", []):
         jobs.append(_job(source, it.get("title", ""), f"https://{host}/{site}{it.get('externalPath', '')}",
@@ -410,7 +416,7 @@ def _workday(session, host, tenant, site, search, source, employer):
 
 def fetch_onterris(cfg, session):
     jobs = []
-    for term in ("Ontario", "Toronto"):
+    for term in ("Ontario",):
         jobs += _workday(session, "onterris.wd1.myworkdayjobs.com", "onterris", "ONT", term,
                          "Onterris (Matrix Solutions)", "Onterris / Matrix Solutions")
     return jobs
@@ -527,7 +533,11 @@ def fetch_all(cfg):
             status[name] = f"ok ({len(found)} listings)" + (f", one page failed: {err}" if err else "")
         else:
             status[name] = f"failed: {err}" if err else "ok (0 listings)"
-    uniq = {}
+    uniq, seen = {}, set()
     for j in all_jobs:
-        uniq.setdefault(j["id"], j)
+        same = (re.sub(r"\W+", "", j["title"].lower()), re.sub(r"\W+|inc$|ltd$", "", j["employer"].lower())[:12])
+        if j["id"] in uniq or (j["employer"] and same in seen):
+            continue
+        seen.add(same)
+        uniq[j["id"]] = j
     return list(uniq.values()), status

@@ -11,9 +11,9 @@ Silas's skills, emails new strong matches, and publishes everything as a web pag
    - Job Bank (Government of Canada), searched around Toronto, Hamilton and Mississauga
    - GoodWork.ca
    - ECOWorks (eleven GTA/Hamilton towns plus Indigenous-opportunity listings)
-   - City of Toronto (its public job sitemap), Region of Peel, City of Brampton, City of Richmond Hill
+   - City of Toronto (its public job sitemap), Region of Peel, City of Brampton
    - TRCA and Evergreen (Dayforce job feeds, if the employer has them switched on)
-   - Conservation Halton, LEAF, Green Venture, Bruce Trail Conservancy, Canadian Institute of Forestry,
+   - Conservation Halton, LEAF, Bruce Trail Conservancy, Canadian Institute of Forestry,
      Mississaugas of the Credit First Nation job board, CharityVillage
    - Consulting and tree care: Dillon Consulting, Onterris (Matrix Solutions), Davey Tree (Ontario only)
    - Optional: Adzuna's free job-search API, which pulls in roles from many other boards
