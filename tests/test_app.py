@@ -140,3 +140,26 @@ def test_quals_do_not_lower_score():
                        "summary": "Chainsaw certificate, First Aid and a valid G licence required"}, CFG)
     assert withq["score"] == base["score"]
     assert {"Chainsaw certificate", "First Aid/CPR", "G licence"} <= set(withq["quals"])
+
+
+def test_bamboohr_adp_and_workday_links():
+    from jobalert.sources import parse_bamboohr, parse_adp, parse_sf_sitemap, UOFT_KEEP
+    bh = {"result": [{"id": "2488", "jobOpeningName": "Job ID #32369: Urban Forest Health Technician ",
+                      "departmentLabel": "Public Works", "employmentStatusLabel": "Temporary, Full-Time",
+                      "location": {"city": "Hamilton", "state": "Ontario"}}]}
+    j = parse_bamboohr(bh, "City of Hamilton", "City of Hamilton", "https://cityofhamilton.bamboohr.com")[0]
+    assert j["title"] == "Urban Forest Health Technician"
+    assert j["url"] == "https://cityofhamilton.bamboohr.com/careers/2488"
+    assert j["location"] == "Hamilton, Ontario"
+
+    adp = {"jobRequisitions": [{"itemID": "9201221128249_50", "requisitionTitle": "Seasonal Forestry Worker",
+                                "postDate": "2026-12-05T01:45:00",
+                                "requisitionLocations": [{"address": {"cityName": "Markham"}}]}]}
+    a = parse_adp(adp, "City of Markham", "City of Markham", "abc")[0]
+    assert a["title"] == "Seasonal Forestry Worker" and a["location"] == "Markham"
+    assert "jobId=9201221128249_50" in a["url"] and a["posted"] == "2026-12-05"
+
+    xml = ("<urlset><url><loc>https://jobs.utoronto.ca/job/Toronto-Lab-Technician-ON/608716017/</loc></url>"
+           "<url><loc>https://jobs.utoronto.ca/job/Toronto-Senior-Finance-Officer-ON/608541817/</loc></url></urlset>")
+    u = parse_sf_sitemap(xml, "University of Toronto", "University of Toronto", keep=UOFT_KEEP, strip_towns=("Toronto",))
+    assert [x["title"] for x in u] == ["Lab Technician"]

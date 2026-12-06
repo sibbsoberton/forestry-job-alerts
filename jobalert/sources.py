@@ -333,6 +333,13 @@ PAGES = [
     # Consulting
     {"name": "Dillon Consulting", "url": "https://external-dillon.icims.com/jobs/search?ss=1&in_iframe=1",
      "links": ICIMS, "employer": "Dillon Consulting"},
+    {"name": "City of Mississauga", "url": "https://jobs.mississauga.ca/search/?q=&sortColumn=referencedate&sortDirection=desc",
+     "links": r"jobs\.mississauga\.ca/job/[^/]+/\d+", "employer": "City of Mississauga", "location": "Mississauga"},
+    # Utilities (utility forestry / vegetation management)
+    {"name": "Hydro One", "url": "https://jobs.hydroone.com/search/?q=forestry",
+     "links": r"jobs\.hydroone\.com/job/[^/]+/\d+", "employer": "Hydro One"},
+    {"name": "Hydro One", "url": "https://jobs.hydroone.com/search/?q=vegetation",
+     "links": r"jobs\.hydroone\.com/job/[^/]+/\d+", "employer": "Hydro One"},
     # Specialised boards
     {"name": "CharityVillage", "url": "https://charityvillage.com/search/?search=forestry&location=Ontario",
      "links": r"charityvillage\.com/jobs/[a-z0-9-]+", "pause": 10},
@@ -356,7 +363,7 @@ def parse_ecoworks(html, base="https://ecoworks.eco.ca"):
 
 
 # ---------------------------------------------------------------- Sitemaps (SAP SuccessFactors sites)
-def parse_sf_sitemap(xml, source, employer, keep=None, default_location=""):
+def parse_sf_sitemap(xml, source, employer, keep=None, default_location="", strip_towns=()):
     """SuccessFactors job URLs look like /job/Forestry-Data-Collector-Toronto-ON/123456/."""
     jobs = []
     for loc in re.findall(r"<loc>\s*([^<]+?)\s*</loc>", xml):
@@ -372,6 +379,10 @@ def parse_sf_sitemap(xml, source, employer, keep=None, default_location=""):
         if m2:
             words = words[:m2.start()]
             place = words.split(" ")[0]  # these sites put the town first
+            for town in strip_towns:  # ...so take it off the title too
+                if words.lower().startswith(town.lower() + " "):
+                    place, words = town, words[len(town) + 1:]
+                    break
         jobs.append(_job(source, words, loc, employer=employer,
                          location=place + (", ON" if m2 else ""), summary=slug.replace("-", " ")))
     return jobs
@@ -384,7 +395,31 @@ def fetch_toronto(cfg, session):
 
 def fetch_davey(cfg, session):
     xml = _get("https://jobs.davey.com/sitemap.xml", session)
-    return parse_sf_sitemap(xml, "Davey Tree", "Davey Tree", keep=r"-ON(-|$)")
+    towns = ("Hamilton", "Pickering", "Vaughan", "Toronto", "Mississauga", "Brampton", "Markham", "Oakville",
+             "Burlington", "Richmond Hill", "Oshawa", "Whitby", "Ajax", "Milton", "Newmarket", "Aurora", "Concord")
+    return parse_sf_sitemap(xml, "Davey Tree", "Davey Tree", keep=r"-ON(-|$)", strip_towns=towns)
+
+
+def fetch_halton(cfg, session):
+    xml = _get("https://careers.halton.ca/sitemap.xml", session)
+    return parse_sf_sitemap(xml, "Halton Region", "Halton Region", default_location="Halton Region (Oakville)")
+
+
+def fetch_richmondhill(cfg, session):
+    xml = _get("https://jobs.richmondhill.ca/sitemap.xml", session)
+    return parse_sf_sitemap(xml, "City of Richmond Hill", "City of Richmond Hill", default_location="Richmond Hill",
+                            strip_towns=("Richmond Hill",))
+
+
+# U of T posts hundreds of jobs; keep only titles that could fit (labs, research, field, GIS, grounds).
+UOFT_KEEP = (r"(?i)techni|research-assist|lab|ecolog|forest|environment|gis|geospatial|greenhouse|botan|"
+             r"biolog|field|conserv|sustainab|grounds|arbor|horticult|garden|herbarium|chemist|analyst-research")
+
+
+def fetch_uoft(cfg, session):
+    xml = _get("https://jobs.utoronto.ca/sitemap.xml", session)
+    return parse_sf_sitemap(xml, "University of Toronto", "University of Toronto", keep=UOFT_KEEP,
+                            default_location="Toronto", strip_towns=("Toronto", "Mississauga", "Scarborough"))
 
 
 # ---------------------------------------------------------------- Applicant-tracking APIs
@@ -403,16 +438,76 @@ def fetch_workable_btc(cfg, session):
     return jobs
 
 
-def _workday(session, host, tenant, site, search, source, employer):
+def _workday(session, host, tenant, site, search, source, employer, url_base=None, location=""):
+    """url_base: job links on *.myworkdaysite.com sites live under /recruiting/{tenant}/{site}."""
     r = _request(session, "POST", f"https://{host}/wday/cxs/{tenant}/{site}/jobs",
                  json={"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": search},
                  headers={"Accept": "application/json"})
+    base = url_base or f"https://{host}/{site}"
     jobs = []
     for it in r.json().get("jobPostings", []):
-        jobs.append(_job(source, it.get("title", ""), f"https://{host}/{site}{it.get('externalPath', '')}",
-                         employer=employer, location=it.get("locationsText", ""),
+        loc = it.get("locationsText", "")
+        jobs.append(_job(source, it.get("title", ""), f"{base}{it.get('externalPath', '')}",
+                         employer=employer, location=f"{location} ({loc})" if location and loc else (loc or location),
                          posted=it.get("postedOn", "")))
     return jobs
+
+
+def fetch_burlington(cfg, session):
+    """City of Burlington (Workday). One empty search returns every opening (usually under 20)."""
+    host = "wd10.myworkdaysite.com"
+    return _workday(session, host, "cityofburlington", "cob", "", "City of Burlington", "City of Burlington",
+                    url_base=f"https://{host}/recruiting/cityofburlington/cob", location="Burlington")
+
+
+# BambooHR boards publish a plain JSON list at /careers/list
+def parse_bamboohr(data, source, employer, base, default_location=""):
+    jobs = []
+    for it in (data or {}).get("result", []):
+        title = re.sub(r"^\s*Job ID\s*#?\s*\d+\s*:\s*", "", it.get("jobOpeningName") or "")
+        loc = it.get("location") or {}
+        where = ", ".join(x for x in [loc.get("city"), loc.get("state")] if x) or default_location
+        jobs.append(_job(source, title, f"{base}/careers/{it.get('id')}", employer=employer, location=where,
+                         summary=" ".join(x for x in [it.get("departmentLabel"), it.get("employmentStatusLabel")] if x)))
+    return [j for j in jobs if j["title"]]
+
+
+def fetch_hamilton(cfg, session):
+    base = "https://cityofhamilton.bamboohr.com"
+    r = _request(session, "GET", f"{base}/careers/list", headers={"Accept": "application/json"})
+    return parse_bamboohr(r.json(), "City of Hamilton", "City of Hamilton", base, "Hamilton")
+
+
+# ADP Workforce Now career centres have a public JSON list of openings
+ADP_LIST = ("https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions"
+            "?cid={cid}&timeStamp={ts}&lang=en_CA&ccId=19000101_000001&locale=en_CA&$top=200")
+ADP_JOB = ("https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html"
+           "?cid={cid}&ccId=19000101_000001&jobId={jid}&lang=en_CA")
+
+
+def parse_adp(data, source, employer, cid, default_location=""):
+    jobs = []
+    for it in (data or {}).get("jobRequisitions", []):
+        cities = [((l.get("address") or {}).get("cityName") or "") for l in it.get("requisitionLocations") or []]
+        jobs.append(_job(source, it.get("requisitionTitle", ""), ADP_JOB.format(cid=cid, jid=it.get("itemID", "")),
+                         employer=employer, location=", ".join(c for c in cities if c) or default_location,
+                         posted=(it.get("postDate") or "")[:10]))
+    return [j for j in jobs if j["title"]]
+
+
+def _adp(session, cid, source, employer, default_location):
+    r = _request(session, "GET", ADP_LIST.format(cid=cid, ts=int(time.time() * 1000)),
+                 headers={"Accept": "application/json"})
+    return parse_adp(r.json(), source, employer, cid, default_location)
+
+
+def fetch_markham(cfg, session):
+    return _adp(session, "04bf51f8-d2dd-4641-ba92-183522f6e8b3", "City of Markham", "City of Markham", "Markham")
+
+
+def fetch_rbg(cfg, session):
+    return _adp(session, "76eeb72b-7d47-43bd-905c-9bd7ab75fdb2", "Royal Botanical Gardens",
+                "Royal Botanical Gardens", "Burlington / Hamilton")
 
 
 def fetch_onterris(cfg, session):
@@ -512,6 +607,13 @@ SOURCES = {
     "Bruce Trail Conservancy": fetch_workable_btc,
     "Onterris (Matrix Solutions)": fetch_onterris,
     "Davey Tree": fetch_davey,
+    "City of Hamilton": fetch_hamilton,
+    "City of Burlington": fetch_burlington,
+    "City of Markham": fetch_markham,
+    "Royal Botanical Gardens": fetch_rbg,
+    "Halton Region": fetch_halton,
+    "City of Richmond Hill": fetch_richmondhill,
+    "University of Toronto": fetch_uoft,
     "Adzuna": fetch_adzuna,
 }
 
