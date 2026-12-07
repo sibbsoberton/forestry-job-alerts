@@ -13,7 +13,7 @@
   url: https://www.rbg.ca/about/careers/
 - name: Toronto Zoo seasonal jobs
   when: Winter and spring
-  note: About 400 seasonal staff a year, including gardeners, browse collectors and conservation stewards. TTC reachable.
+  note: About 400 seasonal staff a year, including gardeners, browse collectors and conservation stewards. TTC reachable. The app now reads its job list too.
   url: https://www.torontozoo.com/jobs
 - name: Ontario Parks summer jobs
   when: Opens by late January
@@ -75,3 +75,7 @@
   when: Ongoing; summer roles from late winter
   note: Horticulture and garden roles at Leslie and Lawrence (TTC). They post on Indeed too.
   url: https://torontobotanicalgarden.ca/about/job-postings/
+- name: Conservation Halton
+  when: Ongoing; seasonal crews in winter
+  note: Its page blocks automated reading, so check by hand. Burlington/Milton sites, some reachable by Burlington Transit.
+  url: https://www.conservationhalton.ca/about-us/employment/

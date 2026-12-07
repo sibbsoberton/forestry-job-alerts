@@ -318,9 +318,7 @@ PAGES = [
      "links": ICIMS, "employer": "Region of Peel", "location": "Peel Region (Brampton/Mississauga)"},
     {"name": "City of Brampton", "url": "https://careersff-brampton.icims.com/jobs/search?ss=1&in_iframe=1",
      "links": ICIMS, "employer": "City of Brampton", "location": "Brampton"},
-    {"name": "Conservation Halton", "url": "https://www.conservationhalton.ca/about-us/employment/",
-     "headings": True, "links": r"cognitoforms\.com|conservationhalton\.ca/.*(job|posting|career)",
-     "employer": "Conservation Halton", "location": "Burlington / Milton"},
+    # Conservation Halton's page answers 403 to GitHub's servers every run, so it's on the watch list instead.
     # Non-profits
     {"name": "LEAF", "url": "https://www.yourleaf.org/employment-opportunities",
      "links": r"yourleaf\.org/(?!employment-opportunities)[a-z0-9-]*(leader|assistant|coordinator|intern|"
@@ -505,6 +503,10 @@ def fetch_markham(cfg, session):
     return _adp(session, "04bf51f8-d2dd-4641-ba92-183522f6e8b3", "City of Markham", "City of Markham", "Markham")
 
 
+def fetch_torontozoo(cfg, session):
+    return _adp(session, "6bc020f1-8e3a-4ed0-afc7-34ff5157fca2", "Toronto Zoo", "Toronto Zoo", "Scarborough (Toronto)")
+
+
 def fetch_rbg(cfg, session):
     return _adp(session, "76eeb72b-7d47-43bd-905c-9bd7ab75fdb2", "Royal Botanical Gardens",
                 "Royal Botanical Gardens", "Burlington / Hamilton")
@@ -611,6 +613,7 @@ SOURCES = {
     "City of Burlington": fetch_burlington,
     "City of Markham": fetch_markham,
     "Royal Botanical Gardens": fetch_rbg,
+    "Toronto Zoo": fetch_torontozoo,
     "Halton Region": fetch_halton,
     "City of Richmond Hill": fetch_richmondhill,
     "University of Toronto": fetch_uoft,

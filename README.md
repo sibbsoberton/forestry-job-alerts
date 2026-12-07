@@ -13,9 +13,9 @@ Silas's skills, emails new strong matches, and publishes everything as a web pag
    - ECOWorks (eleven GTA/Hamilton towns plus Indigenous-opportunity listings)
    - City of Toronto (its public job sitemap), Region of Peel, City of Brampton
    - City of Hamilton, City of Burlington, City of Mississauga, City of Markham, City of Richmond Hill, Halton Region
-   - Royal Botanical Gardens, University of Toronto (lab, research, field and grounds roles only), Hydro One (forestry and vegetation searches)
+   - Royal Botanical Gardens, Toronto Zoo, University of Toronto (lab, research, field and grounds roles only), Hydro One (forestry and vegetation searches)
    - TRCA and Evergreen (Dayforce job feeds, if the employer has them switched on)
-   - Conservation Halton, LEAF, Bruce Trail Conservancy, Canadian Institute of Forestry,
+   - LEAF, Bruce Trail Conservancy, Canadian Institute of Forestry,
      Mississaugas of the Credit First Nation job board, CharityVillage
    - Consulting and tree care: Dillon Consulting, Onterris (Matrix Solutions), Davey Tree (Ontario only)
    - Optional: Adzuna's free job-search API, which pulls in roles from many other boards
