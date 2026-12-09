@@ -6,7 +6,8 @@ alert_threshold: 50
 # Roles at or above this score are shown on the site (lower ones are hidden).
 show_threshold: 30
 
-# MSc positions tab (funded grad student openings near the GTA/Hamilton)
+# MSc positions tab (funded forestry grad student openings anywhere in Canada and the US;
+# unlike jobs there is no commuting limit, commutable schools just get a small bonus)
 grad_search: true
 grad_show_threshold: 40
 grad_alert_threshold: 50

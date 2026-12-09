@@ -47,7 +47,7 @@ def render(jobs, status, watchlist, alert_threshold):
     grads = [j for j in everything if j.get("kind") == "grad"]
     cards = "\n".join(_card(j, now_iso) for j in jobs) or "<p>No matching roles open right now. Check back after the next update.</p>"
     grad_cards = "\n".join(_card(j, now_iso) for j in grads) or (
-        "<p>No forestry MSc openings found near you right now. Professors post most funded positions "
+        "<p>No forestry MSc openings found right now. Professors post most funded positions "
         "between October and March for September starts.</p>")
     status_rows = "".join(f"<li><b>{html.escape(k)}</b>: {html.escape(v)}</li>" for k, v in status.items())
     watch = "".join(
@@ -101,10 +101,11 @@ a{{color:var(--green)}}footer{{margin-top:30px;color:var(--muted);font-size:13px
 <section><h2>Seasonal watch list</h2><p class="sub">Big seasonal hiring rounds that may not show up on the boards above.</p><ul>{watch}</ul></section>
 </div>
 <div id="pGrad" hidden>
-<p class="sub">Funded MSc and MSc/PhD openings posted by professors in forestry, ecology and remote sensing, ranked by topic fit and whether you could commute (U of T, TMU, York, McMaster, Guelph, Waterloo). Openings at farther schools are left out.</p>
+<p class="sub">Funded forestry MSc and MSc/PhD openings anywhere in Canada and the US, ranked by topic fit (forests, silviculture, remote sensing, drones, urban trees). Schools you could commute to are tagged Commutable. Openings outside Canada and the US, and ones not about forests or trees, are left out.</p>
 <div id="glist">{grad_cards}</div>
 <section><h2>Worth emailing directly</h2><ul>
 <li><b>U of T Forestry (Daniels)</b>: research-stream MScF openings are listed on the <a href="https://academic.daniels.utoronto.ca/forestry/?p=153" target="_blank" rel="noopener">openings page</a>; applications for September usually close in early winter.</li>
+<li><b>Farther schools with no posted openings</b>: UBC Forestry (Nicholas Coops for remote sensing), Lakehead, UNB and the University of Alberta mostly fill MSc spots by direct email, so they rarely show up here.</li>
 <li><b>Professors without a posted opening</b>: many fund students but never post. A short email with your CV and thesis summary (urban tree growth modelling) to a matching supervisor works well.</li>
 </ul></section>
 </div>
