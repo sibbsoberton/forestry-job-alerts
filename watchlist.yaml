@@ -13,7 +13,7 @@
   url: https://www.rbg.ca/about/careers/
 - name: Toronto Zoo seasonal jobs
   when: Winter and spring
-  note: About 400 seasonal staff a year, including gardeners, browse collectors and conservation stewards. TTC reachable.
+  note: About 400 seasonal staff a year, including gardeners, browse collectors and conservation stewards. TTC reachable. The app now reads its job list too.
   url: https://www.torontozoo.com/jobs
 - name: Ontario Parks summer jobs
   when: Opens by late January
@@ -47,3 +47,35 @@
   when: Training Jan to May 2027
   note: Lead Steward training at Highland Creek Park, TTC reachable. Good for plant ID and contacts.
   url: https://torontonaturestewards.org/get-involved/
+- name: Town of Oakville summer and seasonal jobs
+  when: Posted first week of Dec to third week of Jan
+  note: Parks, forestry and invasive species crews. Its Taleo board can't be read automatically, so check by hand or set its job alert.
+  url: https://tre.tbe.taleo.net/tre01/ats/careers/v2/jobSearch?act=redirectCwsV2&cws=43&org=TOWNOFOA
+- name: City of Vaughan Parks, Forestry and Horticulture seasonal jobs
+  when: Winter, for spring/summer crews
+  note: Seasonal park, forestry and horticulture crews. YRT/Viva and the subway reach Vaughan.
+  url: https://www.vaughan.ca/about-city-vaughan/employment-opportunities/parks-forestry-and-horticulture-operations-seasonal-opportunities
+- name: Hamilton Conservation Authority summer jobs
+  when: Usually late winter
+  note: Watershed stewardship, aquatic and conservation area technicians. HSR reaches some sites.
+  url: https://conservationhamilton.ca/category/job-opportunities/
+- name: McMaster University staff postings
+  when: Ongoing
+  note: Research technician and lab roles in Hamilton (Chemistry BSc fits lab work). PeopleSoft board can't be read automatically.
+  url: https://hr.mcmaster.ca/careers/current-opportunities/
+- name: Government of Canada jobs (GC Jobs) alert
+  when: Set up once
+  note: Sign up for alerts for "biologist", "physical sciences technician" and "forestry" in Toronto/Burlington (Canada Centre for Inland Waters is in Burlington).
+  url: https://www.canada.ca/en/services/jobs/opportunities/government.html
+- name: Lake Simcoe and Central Lake Ontario conservation authorities
+  when: No postings Dec 6; check again Jan to Mar
+  note: Newmarket (LSRCA, GO/YRT) and Oshawa (CLOCA, GO) seasonal field crews.
+  url: https://www.cloca.com/employment
+- name: Toronto Botanical Garden
+  when: Ongoing; summer roles from late winter
+  note: Horticulture and garden roles at Leslie and Lawrence (TTC). They post on Indeed too.
+  url: https://torontobotanicalgarden.ca/about/job-postings/
+- name: Conservation Halton
+  when: Ongoing; seasonal crews in winter
+  note: Its page blocks automated reading, so check by hand. Burlington/Milton sites, some reachable by Burlington Transit.
+  url: https://www.conservationhalton.ca/about-us/employment/
