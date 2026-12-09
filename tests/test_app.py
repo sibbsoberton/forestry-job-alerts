@@ -114,10 +114,39 @@ def g(title, summary=""):
 def test_grad_scoring():
     good = g("Funded MSc position: urban forest growth modelling", "University of Toronto, stipend provided")
     far = g("MSc position in boreal forest ecology", "Lakehead University, Thunder Bay, funded")
+    us = g("MS assistantship in silviculture", "University of Minnesota, Minnesota, USA. $30,000 stipend")
     phd = g("PhD position in forest genomics", "University of Toronto")
     notgrad = g("Forestry Technician", "Toronto")
-    assert good >= 50 and far < 50 and phd < 35 and notgrad == 0
-    assert g("Research fellowship for graduate students: Costa Rica", "forest ecology funded") < 50
+    assert good >= 50 and far >= 50 and us >= 50 and phd < 35 and notgrad == 0
+    assert good > far  # commutable schools still rank a little higher
+    assert g("Research fellowship for graduate students: Costa Rica", "forest ecology funded") < 40
+    assert g("MSc in European Forestry", "University of Eastern Finland, scholarship") < 40
+    assert g("MSc position in freshwater fish ecology", "UBC, funded") < 40  # not about forests
+    assert g("MSc in freshwater science", "UBC Department of Forest and Conservation Sciences, funded") < 40
+    assert g("MS position on Gulf of Maine kelp", "Northeastern University, New England, funded") == 35
+    assert g("Maîtrise en sylviculture", "Université Laval, Québec, bourse") >= 50
+    assert g("MS position in forest ecology", "New Mexico State University, funded") >= 50
+
+
+def test_grad_cef_and_csv():
+    html = """<div><p>Date limite2026-12-22</p><p><a href="/uploads/Actualit%c3%a9/Offre_569306_en.pdf">MS assistantship
+    in silviculture</a></p><p>Parue mardi le 8 décembre 2026</p><p>University of Minnesota, Minnesota, USA</p></div>
+    <div><p>Date limite2027-01-15</p><p><a href="/uploads/Actualit%c3%a9/Offre_755755_fr.pdf">Maîtrise semis plantés</a>
+    <a href="/uploads/Actualit%c3%a9/Offre_755755_en.pdf">MSc on planted seedling survival</a></p>
+    <p>Université Laval, Québec, Canada</p></div>"""
+    items = grad.parse_cef(html, "https://www.cef-cfr.ca/index.php?n=x")
+    assert len(items) == 2
+    titles = {i["title"] for i in items}
+    assert "MSc on planted seedling survival" in titles  # English version kept
+    mn = [i for i in items if "569306" in i["url"]][0]
+    assert mn["closing"] == "2026-12-22" and grad.score_grad(mn)["score"] >= 50
+    text = ("title,university,city_state,degree,field,deadline,source_url\n"
+            "MS Assistantship in Lowland Conifer Regeneration,University of Minnesota,\"St. Paul, MN\",MS,"
+            "Forestry,2026-12-22,https://example.edu/a\n"
+            "MS in Water Chemistry,Utah State University,\"Logan, UT\",MS,Hydrology,2027-01-01,https://example.edu/b\n")
+    rows = grad.parse_assistantship_csv(text)
+    assert len(rows) == 1 and rows[0]["location"] == "St. Paul, MN, USA" and rows[0]["closing"] == "2026-12-22"
+    assert grad.score_grad(rows[0])["score"] >= 40
 
 
 def test_grad_feeds():

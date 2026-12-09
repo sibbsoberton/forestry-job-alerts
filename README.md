@@ -25,10 +25,13 @@ Silas's skills, emails new strong matches, and publishes everything as a web pag
 
 ## MSc positions tab
 
-The site has a second tab for funded MSc (and MSc/PhD) openings in forestry, ecology and remote
-sensing. It reads U of T Forestry, Guelph Environmental Sciences and Geography, the CSEE job board, the UConn EEB opportunities list and the Texas A&M natural
-resources board. Positions are ranked by topic and by whether the school is commutable from
-Toronto/Hamilton (U of T, TMU, York, McMaster, Guelph, Waterloo, Laurier, Brock, Ontario Tech).
+The site has a second tab for funded forestry MSc (and MSc/PhD) openings anywhere in Canada and
+the US. Jobs keep the commuting limit; MSc positions don't. It reads U of T Forestry, Guelph
+Environmental Sciences and Geography, the CSEE job board, the UConn EEB opportunities list, the
+CEF (Quebec Centre for Forest Research) study offers, a community list of US graduate
+assistantships, the Texas A&M natural resources board, and assistantship pages at UVM, UMaine,
+Purdue and Auburn. Positions must be about forests or trees, and are ranked by topic; schools you
+could commute to get a small bonus and a "Commutable" tag. Openings outside Canada and the US are hidden.
 New strong ones are included in the alert email, marked "MSc POSITION".
 
 ## Qualifications
