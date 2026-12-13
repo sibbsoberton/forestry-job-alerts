@@ -5,6 +5,7 @@ These are fetched like jobs, but scored with their own rules and shown on a sepa
 Unlike jobs, there is no commuting limit: schools you could commute to only get a small bonus.
 """
 import csv
+from datetime import date
 import io
 import re
 import xml.etree.ElementTree as ET
@@ -16,7 +17,7 @@ from .sources import _get, _job, _clean, parse_page, parse_links
 GRAD_WORDS = re.compile(r"\b(m\.?sc\.?f?|master'?s|masters|graduate (student|position|research|opportunit)|"
                         r"grad(uate)? student|ms position|m\.s\.|phd or msc|msc or phd|ms or phd|"
                         r"ms assistantship|ms/phd|ms or ph\.?d|"
-                        r"graduate assistantship|research assistantship|research stream|ma[iî]trise)\b", re.I)
+                        r"graduate assistantship|graduate study offer|research assistantship|research stream|ma[iî]trise)\b", re.I)
 
 # Schools you could commute to (GO/TTC/HSR) get a small bonus and a "Commutable" tag.
 NEAR_SCHOOLS = {
@@ -53,6 +54,24 @@ DEPT_NAMES = re.compile(r"(faculty|school|college|department|dept\.?|centre|cent
 FUNDED = re.compile(r"\b(funded|funding|stipend|scholarship|assistantship|salary|bourse|financ|\$\s?\d)", re.I)
 
 
+def _closed(closing, today=None):
+    """Returns the closing date if it is already past, else "". Reads 2026-12-01 and 12/1/26 styles."""
+    today = today or date.today()
+    m = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", closing or "")
+    try:
+        if m:
+            d = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        else:
+            m = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{2,4})\b", closing or "")
+            if not m:
+                return ""
+            y = int(m.group(3))
+            d = date(y + 2000 if y < 100 else y, int(m.group(1)), int(m.group(2)))
+    except ValueError:
+        return ""
+    return d.isoformat() if d < today else ""
+
+
 def score_grad(item):
     text = " ".join([item["title"], item.get("summary", ""), item.get("employer", ""),
                      item.get("location", "")]).lower()
@@ -74,13 +93,26 @@ def score_grad(item):
     funded = 10 if FUNDED.search(text) else 0
     if funded:
         reasons.append("funded")
-    phd_only = bool(re.search(r"\bph\.?d\b|doctora", text)) and not re.search(r"m\.?sc|master|ma[iî]trise|\bm\.?s\b", text)
+    ms_words = r"m\.?sc|master|ma[iî]trise|\bm\.?s\b"
+    phd_words = r"\bph\.?d\b|doctora"
+    title, degree = item["title"].lower(), item.get("degree", "").lower()
+    if degree:  # the US assistantships list says which degree each position is for
+        phd_only = bool(re.search(phd_words, degree)) and not re.search(ms_words, degree)
+    else:
+        phd_only = ((bool(re.search(phd_words, title)) and not re.search(ms_words, title))
+                    or (bool(re.search(phd_words, text)) and not re.search(ms_words, text)))
     if phd_only:
         reasons.append("PhD only")
     score = 25 + topic + place + funded - (25 if phd_only else 0)
     if not FOREST_CORE.search(topic_text):
         score = min(score, 35)  # hidden: not about forests or trees (grad_show_threshold is 40)
         reasons.append("not forestry")
+    if phd_only:
+        score = min(score, 35)  # hidden: Silas is looking for a master's
+    closed = _closed(item.get("closing", ""))
+    if closed:
+        score = min(score, 35)  # hidden: the deadline has passed
+        reasons.append("closed " + closed)
     if abroad and not near_hits and not CANADA.search(text):
         score = min(score, 35)  # hidden: outside Canada and the US
         reasons.append("outside Canada/US: " + abroad.group(0))
@@ -126,6 +158,7 @@ def parse_cef(html, base=CEF_URL):
     for it in by_offer.values():
         d = re.search(r"Date limite\s*(\d{4}-\d{2}-\d{2})", it["summary"])
         it["closing"] = d.group(1) if d else ""
+        it["summary"] = "Graduate study offer. " + it["summary"]  # some titles don't say MSc
     return list(by_offer.values())
 
 
@@ -152,6 +185,7 @@ def parse_assistantship_csv(text, source="US grad assistantships list"):
     c_deadline = col("deadline")
     c_url = col("url", "link", avoid=("check",))
     c_start = col("start")
+    c_degree = col("degree", "level")
     items = []
     for r in rows:
         blob = " ".join(v for v in r.values() if isinstance(v, str))
@@ -164,6 +198,7 @@ def parse_assistantship_csv(text, source="US grad assistantships list"):
                   closing=get(c_deadline), summary=blob)
         if get(c_start):
             it["summary"] = f"Start: {get(c_start)}. " + it["summary"]
+        it["degree"] = get(c_degree)
         items.append(it)
     return items
 
@@ -192,11 +227,7 @@ GRAD_PAGES = [
     # Forestry schools elsewhere in the US that post assistantships on one page
     {"name": "UVM Rubenstein School", "url": "https://www.uvm.edu/rsenr/graduate-assistantships-and-fellowships",
      "headings": True, "employer": "University of Vermont", "location": "Burlington, Vermont, USA"},
-    {"name": "UMaine Forest Resources", "url": "https://forest.umaine.edu/graduate-programs/available-assistantships/",
-     "headings": True, "employer": "University of Maine", "location": "Orono, Maine, USA"},
-    {"name": "Purdue Forestry", "url":
-     "https://ag.purdue.edu/department/fnr/undergraduate/careers/job-board-list/masters-position.html",
-     "headings": True, "employer": "Purdue University", "location": "West Lafayette, Indiana, USA"},
+    # UMaine (blocks the app) and Purdue (no readable headings) come through the US assistantships list instead.
     {"name": "Auburn Forestry", "url": "https://cfwe.auburn.edu/research-assistantships-and-positions/",
      "headings": True, "employer": "Auburn University", "location": "Auburn, Alabama, USA"},
 ]
