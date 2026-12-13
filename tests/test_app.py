@@ -192,3 +192,16 @@ def test_bamboohr_adp_and_workday_links():
            "<url><loc>https://jobs.utoronto.ca/job/Toronto-Senior-Finance-Officer-ON/608541817/</loc></url></urlset>")
     u = parse_sf_sitemap(xml, "University of Toronto", "University of Toronto", keep=UOFT_KEEP, strip_towns=("Toronto",))
     assert [x["title"] for x in u] == ["Lab Technician"]
+
+
+def test_sf_sitemap_titles_are_decoded():
+    from jobalert.sources import parse_sf_sitemap
+    xml = ("<url><loc>https://jobs.utoronto.ca/job/Toronto-Laboratory-Technician-%28Term%2C-Onsite%29-ON/1/</loc></url>"
+           "<url><loc>https://careers.halton.ca/job/Policy-&amp;-Planning-Lead/2/</loc></url>"
+           "<url><loc>https://jobs.toronto.ca/jobsatcity/job/TORONTO-Greenskeeper-ON-M9C-2Y2/3/</loc></url>")
+    jobs = parse_sf_sitemap(xml, "s", "e", strip_towns=("Toronto",))
+    titles = [j["title"] for j in jobs]
+    assert "Laboratory Technician (Term, Onsite)" in titles
+    assert "Policy & Planning Lead" in titles
+    assert "Greenskeeper" in titles
+    assert "&amp;" in xml and all("&amp;" not in j["url"] for j in jobs)

@@ -10,7 +10,8 @@ import hashlib
 import os
 import re
 import time
-from urllib.parse import urljoin, quote_plus
+from urllib.parse import urljoin, quote_plus, unquote
+import html as _html
 
 import requests
 from bs4 import BeautifulSoup
@@ -365,10 +366,11 @@ def parse_sf_sitemap(xml, source, employer, keep=None, default_location="", stri
     """SuccessFactors job URLs look like /job/Forestry-Data-Collector-Toronto-ON/123456/."""
     jobs = []
     for loc in re.findall(r"<loc>\s*([^<]+?)\s*</loc>", xml):
+        loc = _html.unescape(loc)  # sitemaps escape & as &amp;
         m = re.search(r"/job/([^/]+)/(\d+)/?$", loc)
         if not m:
             continue
-        slug = m.group(1)
+        slug = unquote(m.group(1))  # e.g. %2C -> ,  %28 -> (
         if keep and not re.search(keep, slug):
             continue
         words = re.sub(r"\s+[A-Z]\d[A-Z]\s?\d[A-Z]\d$", "", slug.replace("-", " "))  # postal code
@@ -388,7 +390,8 @@ def parse_sf_sitemap(xml, source, employer, keep=None, default_location="", stri
 
 def fetch_toronto(cfg, session):
     xml = _get("https://jobs.toronto.ca/sitemap.xml", session)
-    return parse_sf_sitemap(xml, "City of Toronto", "City of Toronto", default_location="Toronto")
+    return parse_sf_sitemap(xml, "City of Toronto", "City of Toronto", default_location="Toronto",
+                            strip_towns=("Toronto", "North York", "Scarborough", "Etobicoke"))
 
 
 def fetch_davey(cfg, session):
