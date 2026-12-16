@@ -31,9 +31,8 @@ The site has a second tab for funded forestry MSc (and MSc/PhD) openings anywher
 the US. Jobs keep the commuting limit; MSc positions don't. It reads U of T Forestry, Guelph
 Environmental Sciences and Geography, the CSEE job board, the UConn EEB opportunities list, the
 CEF (Quebec Centre for Forest Research) study offers, a community list of US graduate
-assistantships, the Texas A&M natural resources board, and assistantship pages at UVM, UMaine,
-Purdue and Auburn. Positions must be about forests or trees, and are ranked by topic; schools you
-could commute to get a small bonus and a "Commutable" tag. Openings outside Canada and the US are hidden.
+assistantships, the Texas A&M natural resources board, and assistantship pages at UVM and Auburn. Positions must be about forests or trees, and are ranked by topic; schools you
+could commute to get a small bonus and a "Commutable" tag. Openings outside Canada and the US, PhD-only positions and ones whose deadline has passed are hidden.
 New strong ones are included in the alert email, marked "MSc POSITION".
 
 ## Qualifications
