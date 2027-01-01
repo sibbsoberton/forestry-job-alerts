@@ -192,3 +192,28 @@ def test_bamboohr_adp_and_workday_links():
            "<url><loc>https://jobs.utoronto.ca/job/Toronto-Senior-Finance-Officer-ON/608541817/</loc></url></urlset>")
     u = parse_sf_sitemap(xml, "University of Toronto", "University of Toronto", keep=UOFT_KEEP, strip_towns=("Toronto",))
     assert [x["title"] for x in u] == ["Lab Technician"]
+
+
+def test_grad_hides_phd_only_and_closed():
+    from datetime import date
+    item = {"title": "Fully Funded PhD Position in Remote Sensing and Boreal Forest Restoration",
+            "summary": "University of Calgary, Alberta. Funded. MS students also welcome to ask", "employer": "",
+            "location": "Calgary, Alberta, USA"}
+    assert grad.score_grad(item)["score"] < 40  # PhD in the title, no MS in the title
+    row = {"title": "Graduate assistantship in forest ecology", "summary": "University of Maine, funded",
+           "employer": "", "location": "Orono, Maine, USA", "degree": "PhD"}
+    assert grad.score_grad(row)["score"] < 40
+    row["degree"] = "MS or PhD"
+    assert grad.score_grad(row)["score"] >= 50
+    assert grad._closed("2026-12-01", date(2026, 12, 13)) == "2026-12-01"
+    assert grad._closed("Closes 1/15/27", date(2026, 12, 13)) == ""
+    assert grad._closed("Open until filled", date(2026, 12, 13)) == ""
+    past = dict(row, closing="2020-01-01")
+    assert grad.score_grad(past)["score"] < 40
+
+
+def test_cef_offer_without_msc_in_title():
+    html = """<div><p>Deadline 2027-01-15</p><p><a href="/uploads/Actualit%c3%a9/Offre_755755_en.pdf">Forest
+    Sciences - Project: Early survival and growth of planted seedlings</a></p><p>Université Laval, Québec</p></div>"""
+    items = grad.parse_cef(html, "https://www.cef-cfr.ca/index.php?n=x")
+    assert grad.score_grad(items[0])["score"] >= 50
