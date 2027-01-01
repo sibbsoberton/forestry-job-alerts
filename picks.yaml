@@ -1,0 +1,197 @@
+# Hand-picked roles from the daily web sweep. Shown on the site's "Picks" tab.
+# This site is public: keep notes to facts from the posting. No personal details.
+#
+# Fields: title, employer, url, closes (YYYY-MM-DD, or "open" if no date),
+#   group (apply | stretch | student | watch), pay, dates, where, work, needs, note, added (YYYY-MM-DD)
+# Roles whose closing date has passed are hidden automatically.
+
+- title: Forestry Student Intern
+  employer: City of Burlington
+  url: https://wd10.myworkdaysite.com/recruiting/cityofburlington/cob/job/Operations-Centre-Main-Building-RPF/Forestry-Student-Intern_JR0000001123
+  closes: 2027-05-01
+  group: apply
+  pay: $16.90 to $30.23/hr
+  dates: May 3 to Sep 4, 2027
+  where: 3330 Harvester Rd, Burlington. Burlington Transit from Burlington or Appleby GO.
+  work: Tree inspections and tree inventory with GIS, quality checks on forestry work, reports.
+  needs: Enrolled in post-secondary. G2 licence.
+  note: Apply early, well before the closing date.
+  added: 2026-12-06
+
+- title: Tree Planting & Maintenance Assistant
+  employer: Central Lake Ontario Conservation (CLOCA)
+  url: https://www.goodwork.ca/jobs/tree-planting-forestry-restoration-ecology-and-environmental-science-field-work-jobs-77178
+  closes: 2027-02-05
+  group: apply
+  pay: $19.40/hr, 35 hrs/week
+  dates: Apr 26 to Aug 27, 2027
+  where: Oshawa. GO Lakeshore East.
+  work: Tree planting, tree guards, invasive plant control, nursery stock, GPS records.
+  needs: Age 30 or under. G licence.
+  note: Apply by email as described in the posting.
+  added: 2026-12-23
+
+- title: Species Conservation Technician
+  employer: Ontario Land Trust Alliance
+  url: https://www.goodwork.ca/jobs/conservation-biology-and-ecology-fieldwork-jobs-species-at-risk-77084
+  closes: 2027-01-24
+  group: apply
+  pay: $22/hr, 28 hrs/week
+  dates: Apr 1 to Sep 2, 2027
+  where: Based remotely from Toronto, fieldwork across Ontario.
+  work: Species at risk fieldwork.
+  needs: G licence; vehicle preferred.
+  note: Starts April 1; ask whether a May start is possible.
+  added: 2026-12-15
+
+- title: Gardener 2 (Parks & Recreation)
+  employer: City of Toronto
+  url: https://jobs.toronto.ca/jobsatcity/job/Toronto-Gardener-2-ON-M9P3R2/608780017/
+  closes: 2027-01-29
+  group: apply
+  pay: $33.07/hr, seasonal full time
+  where: Toronto. TTC.
+  work: Talent pool for upcoming seasonal gardening vacancies.
+  needs: Horticulture diploma or equivalent education and experience. G licence. Landscape Exterminator licence within 6 months.
+  added: 2026-12-11
+
+- title: Water Resources Technician
+  employer: Central Lake Ontario Conservation (CLOCA)
+  url: https://www.goodwork.ca/jobs/water-resources-technician-1-position-jobs-77104
+  closes: 2027-02-05
+  group: apply
+  pay: $19.40/hr
+  dates: Apr 26 to Aug 27, 2027
+  where: Oshawa. GO Lakeshore East.
+  needs: Age 30 or under. G licence.
+  added: 2026-12-17
+
+- title: Aquatic Monitoring Assistant (4 positions)
+  employer: Central Lake Ontario Conservation (CLOCA)
+  url: https://www.goodwork.ca/jobs/aquatic-monitoring-assistant-4-positions-jobs-77101
+  closes: 2027-02-05
+  group: apply
+  where: Oshawa. GO Lakeshore East.
+  needs: Age 30 or under.
+  added: 2026-12-17
+
+- title: Wetland Monitoring Assistant
+  employer: Central Lake Ontario Conservation (CLOCA)
+  url: https://www.goodwork.ca/jobs/wetland-monitoring-assistant-1-position-jobs-77108
+  closes: 2027-02-05
+  group: apply
+  where: Oshawa. GO Lakeshore East.
+  needs: Age 30 or under.
+  added: 2026-12-17
+
+- title: Environmental Science Intern
+  employer: AECOM
+  url: https://ecoworks.eco.ca/jobs/888018971-environmental-science-intern
+  closes: open
+  group: apply
+  pay: $22 to $32/hr
+  dates: 6 or 12 months from January or May 2027
+  where: Mississauga, onsite 5 days a week.
+  work: Reviewing soil, water and air data against MECP standards; some field monitoring.
+  needs: Bachelor's student with 2+ years of study (chemistry is a listed degree).
+  note: No closing date listed.
+  added: 2026-12-21
+
+- title: Gardener/Landscaper (temporary)
+  employer: City of Burlington
+  url: https://wd10.myworkdaysite.com/recruiting/cityofburlington/cob/job/Operations-Centre-Main-Building-RPF/Gardener-Landscaper---Temporary_JR0000001125
+  closes: 2027-06-30
+  group: apply
+  pay: $23.36 to $30.03/hr
+  dates: Late March to October
+  where: Harvester Rd yard, Burlington. Burlington Transit.
+  work: Planting and maintaining park displays; leading crew members on safe equipment use.
+  note: Starts in March; ask about a May start.
+  added: 2026-12-06
+
+- title: Landscape Technician (seasonal)
+  employer: The Backyard Urban Farm Company
+  url: https://www.goodwork.ca/jobs/landscaping-jobs-77077
+  closes: open
+  group: apply
+  pay: $26 to $29/hr
+  dates: April to November
+  where: Etobicoke, Toronto.
+  needs: 1 year of landscaping experience. G licence.
+  note: Open until filled. Greenhouse Assistant and Landscape Labourer roles also posted.
+  added: 2026-12-15
+
+- title: Laboratory Technician (metabolomics)
+  employer: University of Toronto
+  url: https://jobs.utoronto.ca/job/Toronto-Laboratory-Technician-ON/609091317/
+  closes: 2027-01-15
+  group: stretch
+  pay: $70.6K, 1 year
+  where: Toronto. TTC.
+  needs: Chemistry degree plus 2 years of lab support and LC/GC experience.
+  added: 2026-12-17
+
+- title: Assistant, Conservation Biologist
+  employer: Nature Conservancy of Canada
+  url: https://ecoworks.eco.ca/jobs/883839592-assistant-conservation-biologist
+  closes: 2027-01-07
+  group: stretch
+  pay: $56.8K to $63.9K, permanent
+  where: Southwestern Ontario, rural sites.
+  work: Invasive species removal, restoration, species at risk surveys, ELC.
+  needs: G licence and own transport.
+  note: Likely starts before May.
+  added: 2026-12-19
+
+- title: Lead Hand, Conservation Parks & Lands
+  employer: Toronto and Region Conservation Authority
+  url: https://jobs.dayforcehcm.com/en-US/trca/CANDIDATEPORTAL/jobs/10766
+  closes: 2027-01-08
+  group: stretch
+  where: Whitchurch-Stouffville. Hard to reach by transit.
+  note: Likely a supervisory role.
+  added: 2026-12-23
+
+- title: Summer Student, Parks & Roads
+  employer: Town of Oakville
+  url: https://tre.tbe.taleo.net/tre01/ats/careers/v2/viewRequisition?org=TOWNOFOA&cws=43&rid=4830
+  closes: 2027-01-31
+  group: student
+  pay: From $19.19/hr
+  dates: May 3 to Sep 3, 2027
+  where: Oakville GO plus Oakville Transit.
+  work: Includes an urban forestry crew planting, pruning and watering young trees.
+  needs: Full-time student again in September 2027. G2 licence.
+  added: 2026-12-08
+
+- title: RPF Summer Student (parks maintenance)
+  employer: City of Burlington
+  url: https://wd10.myworkdaysite.com/recruiting/cityofburlington/cob/job/Operations-Centre-Main-Building-RPF/RPF-Summer-Student_JR0000001128
+  closes: 2027-06-30
+  group: student
+  dates: May 3 to Sep 4, 2027
+  where: Burlington Transit.
+  needs: Full-time student again in fall 2027. G2 licence.
+  added: 2026-12-09
+
+- title: Halton Region summer students (about 15 roles)
+  employer: Halton Region
+  url: https://www.halton.ca/The-Region/Careers
+  closes: 2027-01-07
+  group: student
+  work: Water Resources Planning, Climate Change, West Nile Virus and more.
+  needs: Full-time student again in fall 2027.
+  added: 2026-12-17
+
+- title: Horticulturalist and Arborist (Canada Summer Jobs)
+  employer: Canadian Film Centre, Windfields estate
+  url: https://canadianfilmcentre.bamboohr.com/careers
+  closes: open
+  group: watch
+  pay: Last year $18 to $22/hr, 34 hrs/week
+  dates: Last year May to August
+  where: 2489 Bayview Ave, Toronto. TTC.
+  work: Last year's Arborist role covered woodlot management, hazard tree checks, invasive control, native planting and landscape maps.
+  needs: Canada Summer Jobs rules (age 30 or under). Not limited to returning students.
+  note: Horticulturalist is posted again; watch for the 2027 Arborist posting.
+  added: 2026-12-30
