@@ -29,6 +29,7 @@ def load_yaml(name):
 def main(send_email=True, jobs=None, status=None):
     cfg = load_yaml("config.yaml")
     watchlist = load_yaml("watchlist.yaml") or []
+    picks = load_yaml("picks.yaml") if (ROOT / "picks.yaml").exists() else []
     now = datetime.now(timezone.utc)
     now_iso = now.isoformat()
 
@@ -77,7 +78,7 @@ def main(send_email=True, jobs=None, status=None):
     print(f"{len(jobs)} listings fetched, {len(current)} shown, {len(new_matches)} new strong matches.")
 
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(site.render(current, status, watchlist, cfg["alert_threshold"]))
+    OUT.write_text(site.render(current, status, watchlist, cfg["alert_threshold"], picks))
     STATE.parent.mkdir(exist_ok=True)
     for v in state.values():
         v.pop("new_this_run", None)

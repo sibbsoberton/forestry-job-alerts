@@ -39,9 +39,11 @@ def _card(j, now_iso):
 </article>"""
 
 
-def render(jobs, status, watchlist, alert_threshold):
+def render(jobs, status, watchlist, alert_threshold, picks=None):
     now = datetime.now(TZ)
     now_iso = now.isoformat()
+    from .picks import render_tab
+    picks_html, picks_n = render_tab(picks or [])
     everything = sorted(jobs, key=lambda j: (-j["score"], j["title"]))
     jobs = [j for j in everything if j.get("kind") != "grad"]
     grads = [j for j in everything if j.get("kind") == "grad"]
@@ -77,16 +79,25 @@ h1{{font-size:26px;margin:0 0 4px}}.sub{{color:var(--muted);margin:0 0 18px}}
 .tag{{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-right:4px;background:var(--light);color:var(--green)}}
 .tag.get{{background:transparent;border:1px solid var(--line);color:var(--muted)}}.tag.warn{{background:var(--warnbg);color:var(--warn)}}.tag.new{{background:var(--newbg);color:var(--new);font-weight:700}}
 section{{margin-top:30px}}section h2{{font-size:18px}}section li{{margin-bottom:8px}}.when{{color:var(--muted);font-size:13px}}
+.pick{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}}.pick h3{{display:flex;gap:8px;align-items:center;flex-wrap:wrap}}
+.due{{margin:4px 0 8px;font-weight:700;color:var(--green)}}.due.hot{{color:var(--warn)}}
+.pick dl{{margin:0;display:grid;grid-template-columns:6.5em 1fr;gap:3px 10px;font-size:14px}}.pick dt{{color:var(--muted)}}.pick dd{{margin:0}}
+section.picks{{margin-top:18px}}
 .tabs{{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}}.tabs button{{font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;color:var(--muted);cursor:pointer}}.tabs button[aria-selected=true]{{color:var(--ink);border-color:var(--green)}}
 a{{color:var(--green)}}footer{{margin-top:30px;color:var(--muted);font-size:13px}}
 </style></head><body><main>
 <h1>Forestry and ecology job alerts</h1>
 <p class="sub">Roles in the GTA and Hamilton area, scored against my skills. Updated {now.strftime('%b %-d, %Y at %-I:%M %p')} Toronto time.</p>
 <nav class="tabs" role="tablist">
- <button role="tab" id="tJobs" aria-selected="true">Jobs ({len(jobs)})</button>
+ <button role="tab" id="tPicks" aria-selected="true">Picks ({picks_n})</button>
+ <button role="tab" id="tJobs" aria-selected="false">All jobs ({len(jobs)})</button>
  <button role="tab" id="tGrad" aria-selected="false">MSc positions ({len(grads)})</button>
 </nav>
-<div id="pJobs">
+<div id="pPicks">
+<p class="sub">Roles checked by hand in the daily web sweep, with what each one asks for. Past deadlines drop off automatically.</p>
+{picks_html}
+</div>
+<div id="pJobs" hidden>
 <div class="stats">
  <div class="stat"><b>{len(jobs)}</b>roles shown</div>
  <div class="stat"><b>{strong}</b>strong matches ({alert_threshold}+)</div>
@@ -116,9 +127,9 @@ Scores are a keyword match, not a judgement: always read the posting. The detail
 const f=()=>{{const n=document.getElementById('fNear').checked,s=document.getElementById('fStrong').checked,w=document.getElementById('fNew').checked;
 document.querySelectorAll('#list .job').forEach(el=>{{const ok=(!n||el.dataset.near==='1')&&(!s||+el.dataset.score>={alert_threshold})&&(!w||el.dataset.new==='1');el.style.display=ok?'':'none'}})}};
 ['fNear','fStrong','fNew'].forEach(id=>document.getElementById(id).addEventListener('change',f));
-const tab=g=>{{document.getElementById('pJobs').hidden=g;document.getElementById('pGrad').hidden=!g;
-document.getElementById('tJobs').setAttribute('aria-selected',!g);document.getElementById('tGrad').setAttribute('aria-selected',g);
-try{{location.hash=g?'msc':''}}catch(e){{}}}};
-document.getElementById('tJobs').onclick=()=>tab(false);document.getElementById('tGrad').onclick=()=>tab(true);
-if(location.hash==='#msc')tab(true);
+const T={{picks:['tPicks','pPicks'],jobs:['tJobs','pJobs'],msc:['tGrad','pGrad']}};
+const tab=k=>{{for(const [n,[b,p]] of Object.entries(T)){{document.getElementById(p).hidden=n!==k;document.getElementById(b).setAttribute('aria-selected',n===k)}}
+try{{history.replaceState(null,'',k==='picks'?location.pathname:'#'+k)}}catch(e){{}}}};
+for(const [n,[b]] of Object.entries(T))document.getElementById(b).onclick=()=>tab(n);
+const h=location.hash.slice(1);if(T[h])tab(h);
 </script></body></html>"""

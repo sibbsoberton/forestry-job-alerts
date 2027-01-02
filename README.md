@@ -25,6 +25,12 @@ Silas's skills, emails new strong matches, and publishes everything as a web pag
 
 `data/jobs.json` remembers which roles were already seen and emailed, so you only hear about new ones.
 
+## Picks tab
+
+The first tab shows roles checked by hand in the daily web sweep, read from `picks.yaml`.
+Each pick has a closing date; past ones disappear on the next run. The site is public, so
+picks hold only facts from the posting, never personal notes.
+
 ## MSc positions tab
 
 The site has a second tab for funded forestry MSc (and MSc/PhD) openings anywhere in Canada and
